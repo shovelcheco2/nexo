@@ -15,6 +15,8 @@ math without leaving the keyboard.
 - Apps, files, folders and system settings in one place
 - Search ignores accents, case and hyphens, and understands initials (`vsc` → Visual Studio Code)
 - Calculator with percentages, roots and functions: `1.250 * 12%`, `√16`
+- Unit conversion: `10 km`, `5 kg em lb`, `100 °F`, `2 GB em MiB`
+- Learns from use: what you open most moves up, and an empty search shows favorites and recents
 - Links (`github.com`) and web search
 - Opens in about 20 ms, because it stays ready in the background
 - Follows the system light/dark theme and accent color
@@ -87,7 +89,8 @@ don't show up.
 
 ## Usage
 
-Type and the best match is already selected. Clicking outside closes the
+Type and the best match is already selected. With the field empty you see
+your favorites and the items you opened last. Clicking outside closes the
 window; when you reopen it, the last search is still there, selected, ready to
 refine or overwrite.
 
@@ -98,6 +101,9 @@ refine or overwrite.
 | `Ctrl+Enter`               | New window, or show the file in its folder |
 | `Tab` or `Ctrl+K`          | All actions for the item                   |
 | `Ctrl+C`                   | Copy result, path or link                  |
+| `Ctrl+D`                   | Add to or remove from favorites            |
+| `Ctrl+Delete`              | Remove an item from recents                |
+| `Ctrl+,`                   | Preferences                                |
 | `Esc`                      | Clear the search; again to close           |
 
 ### Prefixes
@@ -121,6 +127,28 @@ or `0.125`, is read as a decimal point.
 Operators: `+ - * / ^ %`, `×` `÷`, parentheses, `√` or `sqrt`, `sin`, `cos`,
 `tan`, `ln`, `log`, `abs`, `exp`, `pi` and `e`. `Ctrl+C` copies with a dot
 decimal, for pasting into code.
+
+### Conversions
+
+Type a value with a unit, optionally followed by `em` or `para` ("in", "to")
+and the target unit: `10 km`, `5 kg para lb`, `37 °C`, `90 min em h`,
+`2 GB em MiB`. Without a target, Nexo picks the most common unit of the other
+system. Length, mass, temperature, volume, area, speed, time and data.
+
+### Favorites and history
+
+Apps, files, folders and settings can be made favorites with `Ctrl+D`. Items
+you open often, and the ones you pick for a specific search, move up the list,
+but never ahead of a name typed in full. History is kept in
+`~/.local/state/nexo`, only on your computer, and can be turned off or cleared
+in the preferences.
+
+### Preferences
+
+Search for "preferências" in Nexo or press `Ctrl+,`. You can turn each search
+source on or off, pick the web search engine (DuckDuckGo, Google, Brave Search,
+Startpage or Bing) and manage history. Choices are stored in
+`~/.config/nexo/nexo.conf`.
 
 ### Search sources
 

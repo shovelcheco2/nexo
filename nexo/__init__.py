@@ -1,3 +1,3 @@
 APP_NAME = "Nexo"
 APP_ID = "io.github.shovelcheco2.Nexo"
-__version__ = "0.1.1"
+__version__ = "0.2.0"
