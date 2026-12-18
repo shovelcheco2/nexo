@@ -13,9 +13,11 @@ math without leaving the keyboard.
 ![Nexo searching files](docs/nexo.jpg)
 
 - Apps, files, folders and system settings in one place
+- Search inside documents: PDFs, text files and spreadsheets show up with the matching excerpt
 - Search ignores accents, case and hyphens, and understands initials (`vsc` → Visual Studio Code)
 - Calculator with percentages, roots and functions: `1.250 * 12%`, `√16`
 - Unit conversion: `10 km`, `5 kg em lb`, `100 °F`, `2 GB em MiB`
+- Dates: `hoje + 30 dias`, `dias até 25/12`, `25/12/2026 - 01/03/2026`
 - Learns from use: what you open most moves up, and an empty search shows favorites and recents
 - Links (`github.com`) and web search
 - Opens in about 20 ms, because it stays ready in the background
@@ -121,6 +123,28 @@ or `0.125`, is read as a decimal point.
 Operators: `+ - * / ^ %`, `×` `÷`, parentheses, `√` or `sqrt`, `sin`, `cos`,
 `tan`, `ln`, `log`, `abs`, `exp`, `pi` and `e`. `Ctrl+C` copies with a dot
 decimal, for pasting into code.
+
+### Dates
+
+Date math uses Portuguese words and the day/month format.
+
+| Example                          | Result                                  |
+| -------------------------------- | --------------------------------------- |
+| `hoje + 30 dias`                 | Weekday and date 30 days from today     |
+| `15/03/2027 + 2 meses`           | Also adds weeks, months and years       |
+| `dias até 25/12`                 | Days left until a date                  |
+| `dias entre 01/01/2026 e 18/12/2026` | Days between two dates              |
+| `25/12 - 18/12`                  | Difference in days                      |
+
+`Enter` copies the date as `dd/mm/yyyy`, or the number of days.
+
+### Documents
+
+With four or more letters, Nexo also searches the text inside PDFs, documents,
+spreadsheets and text files, and shows the excerpt where the word appears.
+Content comes from the GNOME index, so only the folders it indexes are
+included (by default, those in your home folder). You can turn it off in the
+preferences.
 
 ### Conversions
 

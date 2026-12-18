@@ -13,9 +13,11 @@ fazer contas sem tirar as mãos do teclado.
 ![Nexo buscando arquivos](docs/nexo.jpg)
 
 - Aplicativos, arquivos, pastas e configurações do sistema num lugar só
+- Busca dentro de documentos: PDFs, textos e planilhas aparecem com o trecho encontrado
 - Busca que ignora acentos, maiúsculas e hífens e entende iniciais (`vsc` → Visual Studio Code)
 - Calculadora no formato brasileiro: `1.250 * 12%`, `1.234,5 / 3`, `√16`
 - Conversão de unidades: `10 km`, `5 kg em lb`, `100 °F`, `2 GB em MiB`
+- Datas: `hoje + 30 dias`, `dias até 25/12`, `25/12/2026 - 01/03/2026`
 - Aprende com o uso: o que você abre mais sobe na lista, e a busca vazia mostra favoritos e recentes
 - Links (`github.com`) e pesquisa na web
 - Abre em cerca de 20 ms, porque fica pronto em segundo plano
@@ -119,6 +121,26 @@ decimal.
 Operações: `+ - * / ^ %`, `×` `÷`, parênteses, `√` ou `sqrt`, `sin`, `cos`,
 `tan`, `ln`, `log`, `abs`, `exp`, `pi` e `e`. `Ctrl+C` copia com ponto
 decimal, para colar em código.
+
+### Datas
+
+| Exemplo                          | Resultado                             |
+| -------------------------------- | ------------------------------------- |
+| `hoje + 30 dias`                 | Dia da semana e data, daqui a 30 dias |
+| `15/03/2027 + 2 meses`           | Soma também semanas, meses e anos     |
+| `dias até 25/12`                 | Quantos dias faltam                   |
+| `dias entre 01/01/2026 e 18/12/2026` | Intervalo em dias                 |
+| `25/12 - 18/12`                  | Diferença em dias                     |
+
+`Enter` copia a data no formato `dd/mm/aaaa`, ou o número de dias.
+
+### Documentos
+
+Com quatro letras ou mais, o Nexo também procura o texto dentro de PDFs,
+documentos, planilhas e arquivos de texto, e mostra o trecho em que a palavra
+aparece. O conteúdo vem do índice do GNOME, então só entram as pastas que ele
+indexa (por padrão, as da sua pasta pessoal). Dá para desligar nas
+preferências.
 
 ### Conversões
 
