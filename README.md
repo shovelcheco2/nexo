@@ -140,9 +140,13 @@ decimal, para colar em código.
 
 `nota: texto` cria um arquivo `texto.txt` em `~/Notes`, a pasta do
 [NotePlain](https://github.com/shovelcheco2/noteplain). `Enter` só salva;
-`Ctrl+Enter` salva e abre o NotePlain. Se já existir uma nota com o mesmo
-nome, a nova vira `texto (2).txt`, como no NotePlain. As notas da pasta
-aparecem na busca numa seção própria.
+`Ctrl+Enter` salva e abre a nota. Se já existir uma nota com o mesmo nome, a
+nova vira `texto (2).txt`, como no NotePlain. As notas da pasta aparecem na
+busca numa seção própria.
+
+Com o NotePlain 0.2.0 ou mais novo instalado, as notas abrem nele. Sem ele, ou
+com a opção **Integrações → NotePlain** desligada nas preferências, abrem no
+editor de texto padrão.
 
 ### Documentos
 
