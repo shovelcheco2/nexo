@@ -11,6 +11,7 @@ class Settings:
         self.learn = True
         self.search_engine = "duckduckgo"
         self.disabled_sources: set[str] = set()
+        self.noteplain = True
         self._load()
 
     def _load(self) -> None:
@@ -31,12 +32,17 @@ class Settings:
             self.disabled_sources = set(keyfile.get_string_list(GROUP, "fontes-desativadas"))
         except GLib.Error:
             pass
+        try:
+            self.noteplain = keyfile.get_boolean(GROUP, "noteplain")
+        except GLib.Error:
+            pass
 
     def save(self) -> None:
         keyfile = GLib.KeyFile()
         keyfile.set_boolean(GROUP, "aprender", self.learn)
         keyfile.set_string(GROUP, "buscador", self.search_engine)
         keyfile.set_string_list(GROUP, "fontes-desativadas", sorted(self.disabled_sources))
+        keyfile.set_boolean(GROUP, "noteplain", self.noteplain)
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         keyfile.save_to_file(self.path)
 

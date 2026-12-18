@@ -10,7 +10,7 @@ from gi.repository import Gio, GLib
 from nexo.core.query import Query
 from nexo.core.ranking import match
 from nexo.core.result import Action, SearchResult
-from nexo.providers.notes import CATEGORY as NOTES_CATEGORY, is_note
+from nexo.providers.notes import CATEGORY as NOTES_CATEGORY, NotePlain, is_note
 
 log = logging.getLogger(__name__)
 
@@ -126,7 +126,8 @@ class FilesProvider:
     id = ID
     slow = True
 
-    def __init__(self) -> None:
+    def __init__(self, noteplain: NotePlain | None = None) -> None:
+        self._noteplain = noteplain
         self._program = GLib.find_program_in_path("tinysparql")
         if not self._program:
             log.warning("tinysparql ausente: busca de arquivos desativada")
@@ -180,7 +181,10 @@ class FilesProvider:
         payload: FilePayload = result.payload
         if not Gio.File.new_for_uri(payload.uri).query_exists(None):
             raise RuntimeError("O arquivo foi movido ou removido.")
-        if action.id == "open":
+        path = Gio.File.new_for_uri(payload.uri).get_path()
+        if action.id == "open" and self._noteplain and path and self._noteplain.handles(path):
+            self._noteplain.open(path, context)
+        elif action.id == "open":
             await Gio.AppInfo.launch_default_for_uri_async(payload.uri, context)
         elif action.id == "reveal":
             await show_in_file_manager(payload.uri, context)

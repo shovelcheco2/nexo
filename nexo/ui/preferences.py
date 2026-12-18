@@ -3,6 +3,7 @@ from gi.repository import Adw, Gtk
 from nexo.core import shortcut
 from nexo.core.history import History
 from nexo.core.settings import Settings
+from nexo.providers.notes import NotePlain
 from nexo.providers.links import SEARCH_ENGINES
 from nexo.ui.shortcut_dialog import ShortcutDialog, accel_label
 
@@ -17,7 +18,8 @@ SOURCES = (
 
 
 class PreferencesWindow(Adw.ApplicationWindow):
-    def __init__(self, app: Adw.Application, settings: Settings, history: History) -> None:
+    def __init__(self, app: Adw.Application, settings: Settings, history: History,
+                 noteplain: NotePlain) -> None:
         super().__init__(application=app, title="Preferências do Nexo",
                          default_width=560, default_height=720)
         self._settings = settings
@@ -69,6 +71,26 @@ class PreferencesWindow(Adw.ApplicationWindow):
                         lambda r, _p, pid=provider_id: settings.set_source_enabled(pid, r.get_active()))
             sources.add(row)
         page.add(sources)
+        page.add(self._integrations_group(noteplain))
+
+    def _integrations_group(self, noteplain: NotePlain) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(title="Integrações")
+        row = Adw.SwitchRow(title="NotePlain", active=self._settings.noteplain,
+                            subtitle="Abrir as notas de ~/Notes no NotePlain")
+        app = noteplain.app()
+        if app is None:
+            row.set_subtitle("Instale o NotePlain para abrir as notas nele")
+            row.set_sensitive(False)
+        elif not noteplain.opens_files(app):
+            row.set_subtitle("Atualize o NotePlain para a versão 0.2.0 ou mais nova")
+            row.set_sensitive(False)
+        row.connect("notify::active", self._on_noteplain_changed)
+        group.add(row)
+        return group
+
+    def _on_noteplain_changed(self, row: Adw.SwitchRow, _pspec) -> None:
+        self._settings.noteplain = row.get_active()
+        self._settings.save()
 
     def _shortcut_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(title="Atalho de teclado")

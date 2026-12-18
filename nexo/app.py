@@ -20,7 +20,7 @@ from nexo.providers.commands import Command, CommandsProvider  # noqa: E402
 from nexo.providers.documents import DocumentsProvider  # noqa: E402
 from nexo.providers.files import FilesProvider  # noqa: E402
 from nexo.providers.links import LinksProvider  # noqa: E402
-from nexo.providers.notes import NotesProvider  # noqa: E402
+from nexo.providers.notes import NotePlain, NotesProvider  # noqa: E402
 from nexo.providers.shell_search import ShellSearchProvider  # noqa: E402
 from nexo.ui.preferences import PreferencesWindow  # noqa: E402
 from nexo.ui.window import LauncherWindow  # noqa: E402
@@ -35,6 +35,7 @@ class LauncherApp(Adw.Application):
         self.window: LauncherWindow | None = None
         self.preferences: PreferencesWindow | None = None
         self.settings = Settings()
+        self.noteplain = NotePlain(self.settings)
         self.history = History()
         self.apps = ApplicationsProvider()
         commands = CommandsProvider([
@@ -42,7 +43,8 @@ class LauncherApp(Adw.Application):
                     "preferences-system-symbolic", self.show_preferences),
         ])
         self.providers = [self.apps, CalculatorProvider(), LinksProvider(self.settings),
-                          FilesProvider(), DocumentsProvider(), ShellSearchProvider(), NotesProvider(), commands]
+                          FilesProvider(self.noteplain), DocumentsProvider(self.noteplain), ShellSearchProvider(),
+                          NotesProvider(self.noteplain), commands]
         self.add_main_option("toggle", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
                              "Mostra ou oculta a janela", None)
         self.add_main_option("preferencias", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
@@ -98,7 +100,7 @@ class LauncherApp(Adw.Application):
     def show_preferences(self) -> None:
         self.window.hide_launcher()
         if self.preferences is None:
-            self.preferences = PreferencesWindow(self, self.settings, self.history)
+            self.preferences = PreferencesWindow(self, self.settings, self.history, self.noteplain)
             self.preferences.connect("close-request", self._on_preferences_closed)
         self.preferences.present()
 
