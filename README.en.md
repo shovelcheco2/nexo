@@ -18,6 +18,7 @@ math without leaving the keyboard.
 - Calculator with percentages, roots and functions: `1.250 * 12%`, `√16`
 - Unit conversion: `10 km`, `5 kg em lb`, `100 °F`, `2 GB em MiB`
 - Dates: `hoje + 30 dias`, `dias até 25/12`, `25/12/2026 - 01/03/2026`
+- Quick notes: `nota: buy bread` creates a `.txt` in `~/Notes`, compatible with [NotePlain](https://github.com/shovelcheco2/noteplain)
 - Learns from use: what you open most moves up, and an empty search shows favorites and recents
 - Links (`github.com`) and web search
 - Opens in about 20 ms, because it stays ready in the background
@@ -110,6 +111,7 @@ refine or overwrite.
 | `app:`            | Apps          |
 | `web:`            | Web           |
 | `=`               | Calculator    |
+| `nota:`           | New note      |
 
 `Backspace` on an empty field removes the prefix.
 
@@ -137,6 +139,14 @@ Date math uses Portuguese words and the day/month format.
 | `25/12 - 18/12`                  | Difference in days                      |
 
 `Enter` copies the date as `dd/mm/yyyy`, or the number of days.
+
+### Notes
+
+`nota: text` creates a `text.txt` file in `~/Notes`, the
+[NotePlain](https://github.com/shovelcheco2/noteplain) folder. `Enter` just
+saves; `Ctrl+Enter` saves and opens NotePlain. If a note with the same name
+exists, the new one becomes `text (2).txt`, as in NotePlain. Notes in that
+folder show up in search in their own section.
 
 ### Documents
 

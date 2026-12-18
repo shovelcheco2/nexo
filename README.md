@@ -18,6 +18,7 @@ fazer contas sem tirar as mãos do teclado.
 - Calculadora no formato brasileiro: `1.250 * 12%`, `1.234,5 / 3`, `√16`
 - Conversão de unidades: `10 km`, `5 kg em lb`, `100 °F`, `2 GB em MiB`
 - Datas: `hoje + 30 dias`, `dias até 25/12`, `25/12/2026 - 01/03/2026`
+- Notas rápidas: `nota: comprar pão` cria um `.txt` em `~/Notes`, compatível com o [NotePlain](https://github.com/shovelcheco2/noteplain)
 - Aprende com o uso: o que você abre mais sobe na lista, e a busca vazia mostra favoritos e recentes
 - Links (`github.com`) e pesquisa na web
 - Abre em cerca de 20 ms, porque fica pronto em segundo plano
@@ -108,6 +109,7 @@ cima.
 | `app:`            | Aplicativos  |
 | `web:`            | Web          |
 | `=`               | Calculadora  |
+| `nota:`           | Nova nota    |
 
 `Backspace` com o campo vazio tira o prefixo.
 
@@ -133,6 +135,14 @@ decimal, para colar em código.
 | `25/12 - 18/12`                  | Diferença em dias                     |
 
 `Enter` copia a data no formato `dd/mm/aaaa`, ou o número de dias.
+
+### Notas
+
+`nota: texto` cria um arquivo `texto.txt` em `~/Notes`, a pasta do
+[NotePlain](https://github.com/shovelcheco2/noteplain). `Enter` só salva;
+`Ctrl+Enter` salva e abre o NotePlain. Se já existir uma nota com o mesmo
+nome, a nova vira `texto (2).txt`, como no NotePlain. As notas da pasta
+aparecem na busca numa seção própria.
 
 ### Documentos
 
