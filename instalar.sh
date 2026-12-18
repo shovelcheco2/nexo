@@ -14,6 +14,7 @@ if [[ "${1:-}" == "--remover" ]]; then
   rm -rf "$DATA/nexo"
   rm -f "$BIN/nexo" "$BIN/nexo-toggle" \
         "$DATA/applications/$APP_ID.desktop" \
+        "$DATA/icons/hicolor/scalable/apps/$APP_ID.svg" \
         "$DATA/dbus-1/services/$APP_ID.service" \
         "$CONFIG/autostart/$APP_ID.desktop"
   update-desktop-database "$DATA/applications" 2>/dev/null || true
@@ -61,6 +62,9 @@ find "$DATA/nexo" -name __pycache__ -prune -exec rm -rf {} +
 install -Dm755 "$SRC/nexo.sh" "$BIN/nexo"
 install -Dm755 "$SRC/nexo-toggle.sh" "$BIN/nexo-toggle"
 install -Dm644 "$SRC/$APP_ID.desktop" "$DATA/applications/$APP_ID.desktop"
+install -Dm644 "$SRC/$APP_ID.svg" "$DATA/icons/hicolor/scalable/apps/$APP_ID.svg"
+# O GNOME Shell só relê o tema de ícones quando a data da pasta raiz muda.
+touch "$DATA/icons/hicolor"
 
 mkdir -p "$DATA/dbus-1/services" "$CONFIG/autostart"
 cat > "$DATA/dbus-1/services/$APP_ID.service" <<SERVICE
