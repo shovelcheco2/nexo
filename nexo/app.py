@@ -20,7 +20,7 @@ from nexo.providers.commands import Command, CommandsProvider  # noqa: E402
 from nexo.providers.files import FilesProvider  # noqa: E402
 from nexo.providers.links import LinksProvider  # noqa: E402
 from nexo.providers.shell_search import ShellSearchProvider  # noqa: E402
-from nexo.ui.preferences import PreferencesDialog  # noqa: E402
+from nexo.ui.preferences import PreferencesWindow  # noqa: E402
 from nexo.ui.window import LauncherWindow  # noqa: E402
 
 log = logging.getLogger(__name__)
@@ -31,7 +31,7 @@ class LauncherApp(Adw.Application):
     def __init__(self) -> None:
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.window: LauncherWindow | None = None
-        self.preferences: PreferencesDialog | None = None
+        self.preferences: PreferencesWindow | None = None
         self.settings = Settings()
         self.history = History()
         self.apps = ApplicationsProvider()
@@ -78,7 +78,7 @@ class LauncherApp(Adw.Application):
         self.window.realize()
 
     def do_activate(self) -> None:
-        pass
+        self.show_preferences()
 
     def _on_toggle_action(self, *_args) -> None:
         self.toggle()
@@ -96,14 +96,13 @@ class LauncherApp(Adw.Application):
     def show_preferences(self) -> None:
         self.window.hide_launcher()
         if self.preferences is None:
-            self.preferences = PreferencesDialog(self.settings, self.history)
-            self.preferences.connect("closed", self._on_preferences_closed)
-            self.preferences.present(None)
-        else:
-            self.preferences.present(None)
+            self.preferences = PreferencesWindow(self, self.settings, self.history)
+            self.preferences.connect("close-request", self._on_preferences_closed)
+        self.preferences.present()
 
-    def _on_preferences_closed(self, _dialog) -> None:
+    def _on_preferences_closed(self, _window) -> bool:
         self.preferences = None
+        return False
 
     def do_command_line(self, command_line: Gio.ApplicationCommandLine) -> int:
         options = command_line.get_options_dict()

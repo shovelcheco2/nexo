@@ -1,8 +1,10 @@
-from gi.repository import Adw, Gio, Gtk
+from gi.repository import Adw, Gtk
 
+from nexo.core import shortcut
 from nexo.core.history import History
 from nexo.core.settings import Settings
 from nexo.providers.links import SEARCH_ENGINES
+from nexo.ui.shortcut_dialog import ShortcutDialog, accel_label
 
 SOURCES = (
     ("files", "Arquivos e pastas", "Pelo índice de arquivos do GNOME"),
@@ -12,13 +14,32 @@ SOURCES = (
 )
 
 
-class PreferencesDialog(Adw.PreferencesDialog):
-    def __init__(self, settings: Settings, history: History) -> None:
-        super().__init__(title="Preferências do Nexo", search_enabled=False)
+class PreferencesWindow(Adw.ApplicationWindow):
+    def __init__(self, app: Adw.Application, settings: Settings, history: History) -> None:
+        super().__init__(application=app, title="Preferências do Nexo",
+                         default_width=560, default_height=720)
         self._settings = settings
         self._history = history
         page = Adw.PreferencesPage()
-        self.add(page)
+        self._toasts = Adw.ToastOverlay(child=page)
+        view = Adw.ToolbarView(content=self._toasts)
+        view.add_top_bar(Adw.HeaderBar())
+        self.set_content(view)
+        close = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
+        close.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string("Escape|<Control>w"),
+                                        action=Gtk.NamedAction.new("window.close")))
+        self.add_controller(close)
+        page.add(self._shortcut_group())
+
+        web = Adw.PreferencesGroup(title="Pesquisa na web")
+        self._engine_ids = list(SEARCH_ENGINES)
+        names = Gtk.StringList.new([SEARCH_ENGINES[e][0] for e in self._engine_ids])
+        engine_row = Adw.ComboRow(title="Buscador padrão", model=names)
+        if settings.search_engine in self._engine_ids:
+            engine_row.set_selected(self._engine_ids.index(settings.search_engine))
+        engine_row.connect("notify::selected", self._on_engine_changed)
+        web.add(engine_row)
+        page.add(web)
 
         learning = Adw.PreferencesGroup(
             title="Aprender com o uso",
@@ -47,25 +68,62 @@ class PreferencesDialog(Adw.PreferencesDialog):
             sources.add(row)
         page.add(sources)
 
-        web = Adw.PreferencesGroup(title="Pesquisa na web")
-        self._engine_ids = list(SEARCH_ENGINES)
-        names = Gtk.StringList.new([SEARCH_ENGINES[e][0] for e in self._engine_ids])
-        engine_row = Adw.ComboRow(title="Buscador", model=names)
-        if settings.search_engine in self._engine_ids:
-            engine_row.set_selected(self._engine_ids.index(settings.search_engine))
-        engine_row.connect("notify::selected", self._on_engine_changed)
-        web.add(engine_row)
-        page.add(web)
+    def _shortcut_group(self) -> Adw.PreferencesGroup:
+        group = Adw.PreferencesGroup(title="Atalho de teclado")
+        if not shortcut.available():
+            group.set_description("Crie um atalho nas configurações de teclado do sistema "
+                                  "com o comando nexo-toggle.")
+            return group
+        self._shortcut_row = Adw.ActionRow(title="Abrir o Nexo", activatable=True)
+        self._shortcut_label = Gtk.Label(valign=Gtk.Align.CENTER)
+        self._shortcut_label.add_css_class("keycap")
+        self._shortcut_row.add_suffix(self._shortcut_label)
+        self._shortcut_row.connect("activated", lambda _r: self._choose_shortcut())
+        clear = Gtk.Button(icon_name="edit-clear-symbolic", valign=Gtk.Align.CENTER,
+                           tooltip_text="Remover atalho")
+        clear.add_css_class("flat")
+        clear.connect("clicked", lambda _b: self._apply_shortcut(None))
+        self._shortcut_clear = clear
+        self._shortcut_row.add_suffix(clear)
+        group.add(self._shortcut_row)
+        self._refresh_shortcut()
+        return group
 
-        shortcut = Adw.PreferencesGroup(
-            title="Atalho de teclado",
-            description="Crie um atalho personalizado com o comando nexo-toggle em "
-                        "Configurações → Teclado → Atalhos personalizados.")
-        keyboard_row = Adw.ActionRow(title="Abrir configurações de teclado", activatable=True)
-        keyboard_row.add_suffix(Gtk.Image.new_from_icon_name("adw-external-link-symbolic"))
-        keyboard_row.connect("activated", self._open_keyboard_settings)
-        shortcut.add(keyboard_row)
-        page.add(shortcut)
+    def _refresh_shortcut(self) -> None:
+        accel = shortcut.current()
+        self._shortcut_label.set_label(accel_label(accel))
+        self._shortcut_clear.set_visible(accel is not None)
+        self._shortcut_row.set_subtitle("" if accel else "Clique para definir")
+
+    def _choose_shortcut(self) -> None:
+        ShortcutDialog(self._on_shortcut_chosen).present(self)
+
+    def _on_shortcut_chosen(self, accel: str) -> None:
+        conflicts = shortcut.conflicts(accel)
+        if not conflicts:
+            self._apply_shortcut(accel)
+            return
+        uses = "\n".join(f"• {c.description}" for c in conflicts)
+        dialog = Adw.AlertDialog(
+            heading=f"{accel_label(accel)} já está em uso",
+            body=f"{uses}\n\nSubstituir faz essa combinação abrir o Nexo e desativa o uso atual.")
+        dialog.add_response("cancel", "Cancelar")
+        dialog.add_response("replace", "Substituir")
+        dialog.set_response_appearance("replace", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_close_response("cancel")
+
+        def on_response(_dialog, response: str) -> None:
+            if response == "replace":
+                for conflict in conflicts:
+                    shortcut.release(conflict)
+                self._apply_shortcut(accel)
+        dialog.connect("response", on_response)
+        dialog.present(self)
+
+    def _apply_shortcut(self, accel: str | None) -> None:
+        shortcut.set_binding(accel)
+        self._refresh_shortcut()
+        self._toasts.add_toast(Adw.Toast(title="Atalho salvo" if accel else "Atalho removido"))
 
     def _on_learn_changed(self, row: Adw.SwitchRow, _pspec) -> None:
         self._settings.learn = row.get_active()
@@ -77,10 +135,4 @@ class PreferencesDialog(Adw.PreferencesDialog):
 
     def _on_clear(self, _button: Gtk.Button) -> None:
         self._history.clear()
-        self.add_toast(Adw.Toast(title="Histórico apagado"))
-
-    def _open_keyboard_settings(self, _row: Adw.ActionRow) -> None:
-        try:
-            Gio.Subprocess.new(["gnome-control-center", "keyboard"], Gio.SubprocessFlags.NONE)
-        except Exception:
-            self.add_toast(Adw.Toast(title="Não foi possível abrir as Configurações"))
+        self._toasts.add_toast(Adw.Toast(title="Histórico apagado"))
