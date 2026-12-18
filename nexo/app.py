@@ -1,0 +1,97 @@
+import asyncio
+import logging
+import os
+import warnings
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.events import GLibEventLoopPolicy  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+from nexo import APP_ID, APP_NAME, __version__  # noqa: E402
+from nexo.core.engine import Engine  # noqa: E402
+from nexo.providers.applications import ApplicationsProvider  # noqa: E402
+from nexo.providers.calculator import CalculatorProvider  # noqa: E402
+from nexo.providers.files import FilesProvider  # noqa: E402
+from nexo.providers.links import LinksProvider  # noqa: E402
+from nexo.providers.shell_search import ShellSearchProvider  # noqa: E402
+from nexo.ui.window import LauncherWindow  # noqa: E402
+
+log = logging.getLogger(__name__)
+STYLE_PATH = os.path.join(os.path.dirname(__file__), "ui", "style.css")
+
+
+class LauncherApp(Adw.Application):
+    def __init__(self) -> None:
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.window: LauncherWindow | None = None
+        self.apps = ApplicationsProvider()
+        self.providers = [self.apps, CalculatorProvider(), LinksProvider(),
+                          FilesProvider(), ShellSearchProvider()]
+        self.add_main_option("toggle", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
+                             "Mostra ou oculta a janela", None)
+        self.add_main_option("quit", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
+                             "Encerra a instância residente", None)
+        self.add_main_option("version", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
+                             "Mostra a versão", None)
+
+    def do_handle_local_options(self, options: GLib.VariantDict) -> int:
+        if options.contains("version"):
+            print(f"{APP_NAME} {__version__}")
+            return 0
+        return -1
+
+    def do_startup(self) -> None:
+        Adw.Application.do_startup(self)
+        self.hold()
+        # Expostas no D-Bus para o atalho usar `gapplication action`, sem
+        # pagar a importação do PyGObject a cada toque.
+        for name, callback in (("toggle", self._on_toggle_action), ("quit", self._on_quit_action)):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", callback)
+            self.add_action(action)
+
+        css = Gtk.CssProvider()
+        css.load_from_path(STYLE_PATH)
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        self.apps.preload()
+        self.window = LauncherWindow(self, lambda on_update: Engine(self.providers, on_update))
+        self.window.realize()
+
+    def do_activate(self) -> None:
+        pass
+
+    def _on_toggle_action(self, *_args) -> None:
+        self.toggle()
+
+    def _on_quit_action(self, *_args) -> None:
+        self.release()
+        self.quit()
+
+    def toggle(self, show_only: bool = False) -> None:
+        if not show_only and self.window.is_visible():
+            self.window.hide_launcher()
+        else:
+            self.window.show_launcher()
+
+
+    def do_command_line(self, command_line: Gio.ApplicationCommandLine) -> int:
+        options = command_line.get_options_dict()
+        if options.contains("quit"):
+            self.activate_action("quit", None)
+        else:
+            self.toggle(show_only=not options.contains("toggle"))
+        return 0
+
+
+def main(argv: list[str]) -> int:
+    logging.basicConfig(level=logging.DEBUG if GLib.getenv("NEXO_DEBUG") else logging.WARNING,
+                        format="%(levelname)s %(name)s: %(message)s")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        asyncio.set_event_loop_policy(GLibEventLoopPolicy())
+    return LauncherApp().run(argv)
