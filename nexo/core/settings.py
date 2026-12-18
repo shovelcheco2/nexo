@@ -12,6 +12,7 @@ class Settings:
         self.search_engine = "duckduckgo"
         self.disabled_sources: set[str] = set()
         self.noteplain = True
+        self.translucent = False
         self._load()
 
     def _load(self) -> None:
@@ -36,6 +37,10 @@ class Settings:
             self.noteplain = keyfile.get_boolean(GROUP, "noteplain")
         except GLib.Error:
             pass
+        try:
+            self.translucent = keyfile.get_boolean(GROUP, "translucido")
+        except GLib.Error:
+            pass
 
     def save(self) -> None:
         keyfile = GLib.KeyFile()
@@ -43,6 +48,7 @@ class Settings:
         keyfile.set_string(GROUP, "buscador", self.search_engine)
         keyfile.set_string_list(GROUP, "fontes-desativadas", sorted(self.disabled_sources))
         keyfile.set_boolean(GROUP, "noteplain", self.noteplain)
+        keyfile.set_boolean(GROUP, "translucido", self.translucent)
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         keyfile.save_to_file(self.path)
 

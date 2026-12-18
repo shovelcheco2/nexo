@@ -122,6 +122,12 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.entry.grab_focus()
         self.entry.select_region(0, -1)
 
+    def set_translucent(self, translucent: bool) -> None:
+        if translucent:
+            self.add_css_class("translucent")
+        else:
+            self.remove_css_class("translucent")
+
     def hide_launcher(self) -> None:
         self._cancel_pending_close()
         self._show_results_page()

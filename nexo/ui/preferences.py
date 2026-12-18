@@ -35,6 +35,13 @@ class PreferencesWindow(Adw.ApplicationWindow):
         self.add_controller(close)
         page.add(self._shortcut_group())
 
+        appearance = Adw.PreferencesGroup(title="Aparência")
+        translucent_row = Adw.SwitchRow(title="Fundo translúcido", active=settings.translucent,
+                                        subtitle="Deixa ver as janelas atrás do Nexo")
+        translucent_row.connect("notify::active", self._on_translucent_changed)
+        appearance.add(translucent_row)
+        page.add(appearance)
+
         web = Adw.PreferencesGroup(title="Pesquisa na web")
         self._engine_ids = list(SEARCH_ENGINES)
         names = Gtk.StringList.new([SEARCH_ENGINES[e][0] for e in self._engine_ids])
@@ -87,6 +94,10 @@ class PreferencesWindow(Adw.ApplicationWindow):
         row.connect("notify::active", self._on_noteplain_changed)
         group.add(row)
         return group
+
+    def _on_translucent_changed(self, row: Adw.SwitchRow, _pspec) -> None:
+        self._settings.translucent = row.get_active()
+        self._settings.save()
 
     def _on_noteplain_changed(self, row: Adw.SwitchRow, _pspec) -> None:
         self._settings.noteplain = row.get_active()

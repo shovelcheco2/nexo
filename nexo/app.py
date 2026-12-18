@@ -95,6 +95,7 @@ class LauncherApp(Adw.Application):
         if not show_only and self.window.is_visible():
             self.window.hide_launcher()
         else:
+            self.window.set_translucent(self.settings.translucent)
             self.window.show_launcher()
 
     def show_preferences(self) -> None:
