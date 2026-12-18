@@ -1,4 +1,4 @@
-from nexo.core import calc
+from nexo.core import calc, dates
 from nexo.core.query import Query
 from nexo.core.result import Action, SearchResult
 from nexo.core.units import convert, unit_label
@@ -14,6 +14,10 @@ class CalculatorProvider:
     async def search(self, query: Query) -> list[SearchResult]:
         if not query.allows("calc"):
             return []
+        moment = dates.evaluate(query.text)
+        if moment is not None:
+            return [self._result("Data", moment.title, moment.expression,
+                                 Action("copy", "Copiar", copy_text=moment.copy_text))]
         conversion = convert(query.text)
         if conversion is not None:
             result = conversion.calculation
