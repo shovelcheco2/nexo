@@ -72,6 +72,10 @@ def display_dir(path: str) -> str:
     return "~" + parent[len(home):] if parent == home or parent.startswith(home + "/") else parent
 
 
+def is_noisy(path: str) -> bool:
+    return bool(NOISY_PATH.search(path + "/"))
+
+
 def score_candidates(query: Query, rows, now: float) -> list[tuple[float, str, str, tuple[int, ...]]]:
     scored = []
     for uri, modified in rows:
@@ -84,7 +88,7 @@ def score_candidates(query: Query, rows, now: float) -> list[tuple[float, str, s
         if m is None:
             continue
         score = m.score * FILE_WEIGHT + recency_bonus(modified, now)
-        if NOISY_PATH.search(path + "/"):
+        if is_noisy(path):
             # Pastas de dependências e caches só aparecem quando a busca é só de arquivos.
             if query.scope != "files":
                 continue
@@ -148,9 +152,9 @@ class FilesProvider:
         info = await self._query_info(uri)
         return build_result(uri, info, 0.0) if info else None
 
-    async def _run_query(self, expression: str) -> str:
+    async def _run_query(self, expression: str, sparql: str = SPARQL) -> str:
         proc = Gio.Subprocess.new(
-            [self._program, "query", "-b", SERVICE, "-q", SPARQL, "-a", f"term:s:{expression}"],
+            [self._program, "query", "-b", SERVICE, "-q", sparql, "-a", f"term:s:{expression}"],
             Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
         )
         try:

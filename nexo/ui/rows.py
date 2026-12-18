@@ -54,6 +54,8 @@ class ResultRow(Gtk.ListBoxRow):
         is_calc = result.kind == "calculation"
         if is_calc:
             box.add_css_class("calculation")
+            if not any(c.isdigit() for c in result.title[:1]):
+                box.add_css_class("long")
 
         image = Gtk.Image.new_from_gicon(icon_from_string(result.icon))
         image.set_pixel_size(TOP_HIT_ICON_SIZE if top_hit else ICON_SIZE)
@@ -72,7 +74,7 @@ class ResultRow(Gtk.ListBoxRow):
             texts.append(subtitle)
             texts.append(title)
             title.set_selectable(False)
-        elif top_hit:
+        elif top_hit or result.kind == "excerpt":
             texts.append(title)
             texts.append(subtitle)
         else:

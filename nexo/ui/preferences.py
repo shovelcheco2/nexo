@@ -7,7 +7,8 @@ from nexo.providers.links import SEARCH_ENGINES
 from nexo.ui.shortcut_dialog import ShortcutDialog, accel_label
 
 SOURCES = (
-    ("files", "Arquivos e pastas", "Pelo índice de arquivos do GNOME"),
+    ("files", "Arquivos e pastas", "Pelo nome, no índice de arquivos do GNOME"),
+    ("documents", "Conteúdo dos documentos", "Texto dentro de PDFs, textos e planilhas, a partir de 4 letras"),
     ("shell", "Configurações e outros apps", "Configurações, Caracteres, Relógios e outras buscas do sistema"),
     ("calc", "Calculadora e conversões", None),
     ("links", "Links e pesquisa na web", None),
