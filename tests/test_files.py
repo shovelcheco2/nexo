@@ -29,3 +29,9 @@ def test_name_match_beats_path_only_and_recency_breaks_ties():
     names = [(s[2], s[0]) for s in scored]
     assert names[0][0] == "relatorio.pdf" and "/new/" in scored[0][1]
     assert all(n != "x.txt" for n, _ in names[:2])
+
+
+def test_dependency_folders_only_with_file_scope():
+    rows = [("file:///home/u/proj/node_modules/relatorio.js", None)]
+    assert score_candidates(parse("relatorio"), rows, 0) == []
+    assert len(score_candidates(parse("file: relatorio"), rows, 0)) == 1

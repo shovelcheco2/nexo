@@ -83,3 +83,44 @@ def test_empty_query_clears_without_calling_providers():
         await asyncio.sleep(0.01)
         return updates
     assert run(scenario()) == [([], True)]
+
+
+def test_history_boost_reorders_but_never_beats_exact(tmp_path):
+    from nexo.core.history import History
+    from nexo.core.ranking import EXACT
+
+    async def scenario(history):
+        done = asyncio.get_event_loop().create_future()
+        p = FakeProvider("p", 0, [result("fa", 0.8), result("fb", 0.82), result("f", EXACT)])
+        engine = Engine([p], lambda g, rs, final: final and not done.done() and done.set_result(rs),
+                        history=history, debounce_s=0)
+        engine.search("f")
+        return await done
+
+    history = History(str(tmp_path / "h.db"))
+    for _ in range(5):
+        history.record("p", "fa", "f")
+    ids = [r.id for r in run(scenario(history))]
+    assert ids == ["f", "fa", "fb"]
+
+
+def test_empty_query_shows_favorites_then_recents(tmp_path):
+    from nexo.core.history import History
+
+    class Resolving(FakeProvider):
+        async def resolve(self, rid):
+            return result(rid, 0.0)
+
+    async def scenario(history):
+        done = asyncio.get_event_loop().create_future()
+        engine = Engine([Resolving("p", 0, [])], lambda g, rs, final: final and done.set_result(rs),
+                        history=history, debounce_s=0)
+        engine.search("")
+        return await done
+
+    history = History(str(tmp_path / "h.db"))
+    history.record("p", "a", "")
+    history.record("p", "b", "")
+    history.set_favorite("p", "b", True)
+    rs = run(scenario(history))
+    assert [(r.category, r.id) for r in rs] == [("Favoritos", "b"), ("Recentes", "a")]

@@ -52,27 +52,30 @@ def entry_from_appinfo(info: Gio.AppInfo) -> AppEntry | None:
     )
 
 
+def build_result(entry: AppEntry, score: float, positions: tuple[int, ...] = ()) -> SearchResult:
+    actions = (Action("open", "Abrir"),) + tuple(
+        Action(f"desktop-action:{name}", label) for name, label in entry.desktop_actions
+    )
+    return SearchResult(
+        id=f"app:{entry.desktop_id}",
+        provider=ID,
+        category=CATEGORY,
+        title=entry.name,
+        subtitle=entry.subtitle,
+        icon=entry.icon,
+        score=score,
+        actions=actions,
+        payload=AppPayload(entry.desktop_id),
+        highlight=positions,
+    )
+
+
 def rank_entries(entries: list[AppEntry], query: Query, limit: int = LIMIT) -> list[SearchResult]:
     results = []
     for entry in entries:
         m = best_match(query.folded, entry.name, entry.secondary)
-        if m is None:
-            continue
-        actions = (Action("open", "Abrir"),) + tuple(
-            Action(f"desktop-action:{name}", label) for name, label in entry.desktop_actions
-        )
-        results.append(SearchResult(
-            id=f"app:{entry.desktop_id}",
-            provider=ID,
-            category=CATEGORY,
-            title=entry.name,
-            subtitle=entry.subtitle,
-            icon=entry.icon,
-            score=m.score,
-            actions=actions,
-            payload=AppPayload(entry.desktop_id),
-            highlight=m.positions,
-        ))
+        if m is not None:
+            results.append(build_result(entry, m.score, m.positions))
     results.sort(key=lambda r: (-r.score, r.title.casefold()))
     return results[:limit]
 
@@ -102,6 +105,11 @@ class ApplicationsProvider:
         if not query.allows("apps"):
             return []
         return rank_entries(self._load(), query)
+
+    async def resolve(self, result_id: str) -> SearchResult | None:
+        desktop_id = result_id.removeprefix("app:")
+        entry = next((e for e in self._load() if e.desktop_id == desktop_id), None)
+        return build_result(entry, 0.0) if entry else None
 
     async def activate(self, result: SearchResult, action: Action, context: object) -> None:
         payload: AppPayload = result.payload

@@ -21,7 +21,7 @@ CANDIDATES = 60
 SERVICE = "org.freedesktop.LocalSearch3"
 FILE_WEIGHT = 0.85
 NOISY_PATH = re.compile(
-    r"/(?:\.[^/]+|node_modules|site-packages|__pycache__|\.?venv|build|dist|target|Sdk|vendor)/"
+    r"/(?:\.[^/]+|node_modules|site-packages|__pycache__|\.?venv|build|dist|target|Sdk|vendor|snap)/"
 )
 
 # O termo vai como parâmetro (-a), nunca interpolado na consulta.
@@ -85,10 +85,36 @@ def score_candidates(query: Query, rows, now: float) -> list[tuple[float, str, s
             continue
         score = m.score * FILE_WEIGHT + recency_bonus(modified, now)
         if NOISY_PATH.search(path + "/"):
+            # Pastas de dependências e caches só aparecem quando a busca é só de arquivos.
+            if query.scope != "files":
+                continue
             score *= 0.6
         scored.append((min(score, 0.99), uri, name, m.positions))
     scored.sort(key=lambda s: (-s[0], s[2].casefold()))
     return scored
+
+
+def build_result(uri: str, info: Gio.FileInfo, score: float,
+                 positions: tuple[int, ...] = ()) -> SearchResult:
+    is_dir = info.get_file_type() == Gio.FileType.DIRECTORY
+    path = Gio.File.new_for_uri(uri).get_path()
+    icon = info.get_icon()
+    return SearchResult(
+        id=f"file:{uri}",
+        provider=ID,
+        category=CATEGORY_FOLDERS if is_dir else CATEGORY_FILES,
+        title=info.get_display_name(),
+        subtitle=display_dir(path),
+        icon=icon.to_string() if icon else None,
+        score=score,
+        actions=(
+            Action("open", "Abrir"),
+            Action("reveal", "Mostrar na pasta", shortcut="Ctrl+↵"),
+            Action("copy-path", "Copiar caminho", copy_text=path),
+        ),
+        payload=FilePayload(uri),
+        highlight=positions,
+    )
 
 
 class FilesProvider:
@@ -111,30 +137,16 @@ class FilesProvider:
         output = await self._run_query(expression)
         scored = score_candidates(query, parse_output(output), time.time())[:LIMIT]
         infos = await asyncio.gather(*(self._query_info(uri) for _, uri, _, _ in scored))
-        results = []
-        for (score, uri, name, positions), info in zip(scored, infos):
-            if info is None:
-                continue
-            is_dir = info.get_file_type() == Gio.FileType.DIRECTORY
-            path = Gio.File.new_for_uri(uri).get_path()
-            icon = info.get_icon()
-            results.append(SearchResult(
-                id=f"file:{uri}",
-                provider=ID,
-                category=CATEGORY_FOLDERS if is_dir else CATEGORY_FILES,
-                title=info.get_display_name() or name,
-                subtitle=display_dir(path),
-                icon=icon.to_string() if icon else None,
-                score=score,
-                actions=(
-                    Action("open", "Abrir"),
-                    Action("reveal", "Mostrar na pasta", shortcut="Ctrl+↵"),
-                    Action("copy-path", "Copiar caminho", copy_text=path),
-                ),
-                payload=FilePayload(uri),
-                highlight=positions if (info.get_display_name() or name) == name else (),
-            ))
-        return results
+        return [
+            build_result(uri, info, score, positions if info.get_display_name() == name else ())
+            for (score, uri, name, positions), info in zip(scored, infos)
+            if info is not None
+        ]
+
+    async def resolve(self, result_id: str) -> SearchResult | None:
+        uri = result_id.removeprefix("file:")
+        info = await self._query_info(uri)
+        return build_result(uri, info, 0.0) if info else None
 
     async def _run_query(self, expression: str) -> str:
         proc = Gio.Subprocess.new(
