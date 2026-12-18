@@ -24,6 +24,7 @@ fi
 deps_ok() {
   /usr/bin/python3 - 2>/dev/null <<'PY'
 import gi
+import gi.events
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
@@ -34,7 +35,7 @@ PY
 
 if ! deps_ok; then
   . /etc/os-release 2>/dev/null || true
-  echo "Faltam dependências: GTK 4.12+, libadwaita 1.5+ e PyGObject. Instale com:" >&2
+  echo "Faltam dependências: PyGObject 3.50+, GTK 4.12+ e libadwaita 1.5+. Instale com:" >&2
   case " ${ID:-} ${ID_LIKE:-} " in
     *" debian "*|*" ubuntu "*) echo "  sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1" >&2 ;;
     *" fedora "*) echo "  sudo dnf install python3-gobject gtk4 libadwaita" >&2 ;;

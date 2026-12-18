@@ -96,10 +96,11 @@ def _parse_number(raw: str) -> float:
         if raw.count(",") > 1:
             raise CalcError("separadores ambíguos")
         raw = raw.replace(",", ".")
-    elif raw.count(".") > 1:
-        if not re.fullmatch(r"\d{1,3}(\.\d{3})+", raw):
-            raise CalcError("número inválido")
+    elif re.fullmatch(r"[1-9]\d{0,2}(\.\d{3})+", raw):
+        # Mesmo formato que a calculadora exibe: 1.250 é mil duzentos e cinquenta.
         raw = raw.replace(".", "")
+    elif raw.count(".") > 1:
+        raise CalcError("número inválido")
     return float(raw)
 
 
