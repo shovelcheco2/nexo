@@ -49,19 +49,12 @@ Desinstalar: `./instalar.sh --remover`, ou
 
 ### Atalho de teclado
 
-O GNOME não deixa um app criar atalhos sozinho. Em **Configurações → Teclado →
-Ver e personalizar atalhos → Atalhos personalizados**, adicione um com o
-comando `~/.local/bin/nexo-toggle`, escrito com o caminho completo
-(`/home/seu-usuario/.local/bin/nexo-toggle`).
+Abra o **Nexo** pela grade de aplicativos e clique em **Abrir o Nexo** para
+gravar a combinação. Se ela já estiver em uso, como Alt+Space, que vem ligado
+ao menu da janela, o Nexo mostra quem usa e pergunta antes de substituir.
 
-Alt+Space vem ocupado pelo menu da janela. Para usar essa combinação, libere
-antes:
-
-```bash
-gsettings set org.gnome.desktop.wm.keybindings activate-window-menu "[]"
-```
-
-Para voltar ao padrão: `gsettings reset org.gnome.desktop.wm.keybindings activate-window-menu`.
+O atalho fica salvo como um atalho personalizado do GNOME, em **Configurações →
+Teclado**, com o comando `nexo-toggle`.
 
 ### Requisitos
 
@@ -144,9 +137,11 @@ ser desligado ou apagado nas preferências.
 
 ### Preferências
 
-Busque "preferências" no Nexo ou use `Ctrl+,`. Dá para ligar e desligar cada
-fonte de busca, escolher o buscador da web (DuckDuckGo, Google, Brave Search,
-Startpage ou Bing) e controlar o histórico. As escolhas ficam em
+Abra pela engrenagem que aparece com o campo vazio, pelo ícone do Nexo na
+grade de aplicativos, com `Ctrl+,` ou buscando "preferências". Dá para trocar
+o atalho, escolher o buscador da web (DuckDuckGo, Google, Brave Search,
+Startpage ou Bing), ligar e desligar cada fonte de busca e controlar o
+histórico. As escolhas ficam em
 `~/.config/nexo/nexo.conf`.
 
 Além de apps, arquivos e contas, o Nexo consulta as buscas que outros apps

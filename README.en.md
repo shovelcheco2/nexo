@@ -51,18 +51,12 @@ Uninstall: `./instalar.sh --remover`, or
 
 ### Keyboard shortcut
 
-GNOME does not let apps register shortcuts on their own. In **Settings →
-Keyboard → View and Customize Shortcuts → Custom Shortcuts**, add one with the
-command `~/.local/bin/nexo-toggle`, written as a full path
-(`/home/your-user/.local/bin/nexo-toggle`).
+Open **Nexo** from the app grid and click **Abrir o Nexo** to record the key
+combination. If it is already taken, like Alt+Space, which is bound to the
+window menu by default, Nexo shows what uses it and asks before replacing it.
 
-Alt+Space is taken by the window menu. To use it, free it first:
-
-```bash
-gsettings set org.gnome.desktop.wm.keybindings activate-window-menu "[]"
-```
-
-To restore the default: `gsettings reset org.gnome.desktop.wm.keybindings activate-window-menu`.
+The shortcut is saved as a GNOME custom shortcut, under **Settings →
+Keyboard**, with the command `nexo-toggle`.
 
 ### Requirements
 
@@ -145,9 +139,11 @@ in the preferences.
 
 ### Preferences
 
-Search for "preferências" in Nexo or press `Ctrl+,`. You can turn each search
-source on or off, pick the web search engine (DuckDuckGo, Google, Brave Search,
-Startpage or Bing) and manage history. Choices are stored in
+Open them with the gear that shows up when the field is empty, from the Nexo
+icon in the app grid, with `Ctrl+,` or by searching "preferências". You can
+change the shortcut, pick the web search engine (DuckDuckGo, Google, Brave
+Search, Startpage or Bing), turn each search source on or off and manage
+history. Choices are stored in
 `~/.config/nexo/nexo.conf`.
 
 ### Search sources
