@@ -79,4 +79,4 @@ AUTOSTART
 update-desktop-database "$DATA/applications" 2>/dev/null || true
 
 echo "Nexo instalado e iniciado junto com a sessão."
-echo "Falta o atalho: Configurações → Teclado → Atalhos personalizados, comando $BIN/nexo-toggle"
+echo "Para escolher o atalho de teclado, abra o Nexo pela grade de aplicativos."

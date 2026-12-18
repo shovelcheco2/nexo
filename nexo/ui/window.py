@@ -58,6 +58,13 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.entry.connect("changed", self._on_text_changed)
         self.entry.connect("activate", lambda *_: self._activate_selected())
         search_row.append(self.entry)
+        self.settings_button = Gtk.Button(icon_name="emblem-system-symbolic", valign=Gtk.Align.CENTER,
+                                          focusable=False, tooltip_text="Preferências (Ctrl+,)")
+        self.settings_button.add_css_class("flat")
+        self.settings_button.add_css_class("settings-button")
+        self.settings_button.update_property([Gtk.AccessibleProperty.LABEL], ["Preferências"])
+        self.settings_button.connect("clicked", lambda _b: self.get_application().show_preferences())
+        search_row.append(self.settings_button)
         root.append(search_row)
 
         self.expanded = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, visible=False)
@@ -142,10 +149,12 @@ class LauncherWindow(Adw.ApplicationWindow):
             self._setting_text = False
             text = query.text
         self._show_results_page()
+        self.settings_button.set_visible(not text and self._scope is None)
         self.engine.search(with_scope(self._scope, text))
 
     def _set_scope(self, scope: str | None) -> None:
         self._scope = scope
+        self.settings_button.set_visible(scope is None and not self.entry.get_text())
         label = SCOPE_LABELS.get(scope or "")
         self.scope_chip.set_label(label or "")
         self.scope_chip.set_visible(bool(label))

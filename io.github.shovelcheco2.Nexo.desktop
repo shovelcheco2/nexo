@@ -2,8 +2,10 @@
 Type=Application
 Name=Nexo
 Comment=Busca apps, arquivos e configurações pelo teclado
-Exec=nexo
+Comment[en]=Find apps, files and settings from the keyboard
+Exec=nexo --preferencias
 Icon=system-search
 Terminal=false
-NoDisplay=true
+Categories=Utility;
+Keywords=busca;pesquisa;launcher;spotlight;atalho;
 DBusActivatable=true
