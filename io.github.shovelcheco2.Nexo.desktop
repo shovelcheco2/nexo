@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Nexo
+Comment=Busca apps, arquivos e configurações pelo teclado
+Exec=nexo
+Icon=system-search
+Terminal=false
+NoDisplay=true
+DBusActivatable=true
