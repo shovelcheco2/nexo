@@ -6,10 +6,17 @@ from gi.repository import Gio
 
 from nexo.core.query import Query
 from nexo.core.result import Action, SearchResult
+from nexo.core.settings import Settings
 
 ID = "links"
-SEARCH_URL = "https://duckduckgo.com/?q={}"
-SEARCH_ENGINE_NAME = "DuckDuckGo"
+SEARCH_ENGINES = {
+    "duckduckgo": ("DuckDuckGo", "https://duckduckgo.com/?q={}"),
+    "google": ("Google", "https://www.google.com/search?q={}"),
+    "brave": ("Brave Search", "https://search.brave.com/search?q={}"),
+    "startpage": ("Startpage", "https://www.startpage.com/do/search?query={}"),
+    "bing": ("Bing", "https://www.bing.com/search?q={}"),
+}
+DEFAULT_ENGINE = "duckduckgo"
 
 # Sem esquema, só TLDs conhecidos viram link ("relatorio.pdf" não é site).
 _KNOWN_TLDS = {
@@ -41,13 +48,17 @@ def detect_url(text: str) -> str | None:
     return None
 
 
-def search_url(terms: str) -> str:
-    return SEARCH_URL.format(quote_plus(terms))
+def search_url(terms: str, engine: str = DEFAULT_ENGINE) -> str:
+    _name, template = SEARCH_ENGINES.get(engine, SEARCH_ENGINES[DEFAULT_ENGINE])
+    return template.format(quote_plus(terms))
 
 
 class LinksProvider:
     id = ID
     slow = False
+
+    def __init__(self, settings: Settings | None = None) -> None:
+        self._settings = settings
 
     async def search(self, query: Query) -> list[SearchResult]:
         results = []
@@ -62,12 +73,15 @@ class LinksProvider:
                 payload=UrlPayload(url),
             ))
         if query.allows("web") and len(query.text) >= 2 and not url:
-            target = search_url(query.text)
+            engine = self._settings.search_engine if self._settings else DEFAULT_ENGINE
+            if engine not in SEARCH_ENGINES:
+                engine = DEFAULT_ENGINE
+            target = search_url(query.text, engine)
             explicit = query.scope == "web"
             results.append(SearchResult(
                 id="web:search", provider=ID, category="Web",
                 title=f"Pesquisar “{query.text}” na web",
-                subtitle=SEARCH_ENGINE_NAME, icon="system-search-symbolic",
+                subtitle=SEARCH_ENGINES[engine][0], icon="system-search-symbolic",
                 score=1.0 if explicit else 0.01,
                 actions=(Action("open", "Pesquisar"),
                          Action("copy", "Copiar link da pesquisa", copy_text=target)),

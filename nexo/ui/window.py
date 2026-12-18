@@ -3,7 +3,7 @@ import logging
 
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
-from nexo.core.engine import Engine
+from nexo.core.engine import RECENT_TITLE, Engine
 from nexo.core.query import parse, with_scope
 from nexo.core.result import TOP_HIT_TITLE, Action, SearchResult, group
 from nexo.ui.rows import ActionRow, ResultRow, section_header
@@ -14,6 +14,10 @@ WINDOW_WIDTH = 580
 MAX_LIST_HEIGHT = 330
 CLOSE_AFTER_COPY_MS = 450
 SCOPE_LABELS = {"files": "Arquivos", "apps": "Aplicativos", "web": "Web", "calc": "Calculadora"}
+
+
+FAVORITE_ACTION = "nexo:favorite"
+FORGET_ACTION = "nexo:forget"
 
 
 class LauncherWindow(Adw.ApplicationWindow):
@@ -104,6 +108,8 @@ class LauncherWindow(Adw.ApplicationWindow):
 
     def show_launcher(self) -> None:
         self._cancel_pending_close()
+        if not self.entry.get_text() and self._scope is None:
+            self._refresh()
         self.present()
         self.entry.grab_focus()
         self.entry.select_region(0, -1)
@@ -163,8 +169,7 @@ class LauncherWindow(Adw.ApplicationWindow):
 
     def _rebuild(self, keep_id: str | None) -> None:
         self.results_list.remove_all()
-        query_empty = not self.entry.get_text().strip()
-        if query_empty:
+        if not self._results and not self.entry.get_text().strip():
             self.expanded.set_visible(False)
             return
         sections = group(self._results)
@@ -262,7 +267,7 @@ class LauncherWindow(Adw.ApplicationWindow):
             secondary = self._secondary_action(result)
             if secondary:
                 hints.append(("Ctrl ↵", secondary.label))
-            if len(result.actions) > 1:
+            if len(self._all_actions(result)) > 1:
                 hints.append(("Tab", "Ações"))
         self._set_hints(hints)
 
@@ -279,9 +284,13 @@ class LauncherWindow(Adw.ApplicationWindow):
             box.append(keycap)
             self.footer_hints.append(box)
 
-    def flash_status(self, message: str, kind: str) -> None:
+    def _clear_status(self) -> None:
         if self._status_source:
             GLib.source_remove(self._status_source)
+            self._status_source = 0
+
+    def flash_status(self, message: str, kind: str) -> None:
+        self._clear_status()
         self.footer_context.remove_css_class("error")
         self.footer_context.remove_css_class("success")
         self.footer_context.add_css_class(kind)
@@ -321,10 +330,34 @@ class LauncherWindow(Adw.ApplicationWindow):
         result = result or self._selected_result()
         if result is None:
             return
+        if action.id == FAVORITE_ACTION:
+            self._toggle_favorite(result)
+            return
+        if action.id == FORGET_ACTION:
+            self._forget(result)
+            return
         if action.copy_text is not None:
             self._copy(action.copy_text, close=result.kind == "calculation" and action is result.primary_action)
             return
         asyncio.ensure_future(self._launch(result, action))
+
+    def _toggle_favorite(self, result: SearchResult) -> None:
+        if not self.engine.can_favorite(result):
+            return
+        favorite = not self.engine.is_favorite(result)
+        self.engine.set_favorite(result, favorite)
+        self._show_results_page()
+        self._refresh()
+        self.flash_status("Adicionado aos favoritos" if favorite else "Removido dos favoritos", "success")
+
+    def _forget(self, result: SearchResult) -> None:
+        self.engine.forget(result)
+        self._show_results_page()
+        self._refresh()
+
+    def _refresh(self) -> None:
+        self._user_moved = False
+        self.engine.search(with_scope(self._scope, self.entry.get_text()))
 
     async def _launch(self, result: SearchResult, action: Action) -> None:
         context = self.get_display().get_app_launch_context()
@@ -356,13 +389,26 @@ class LauncherWindow(Adw.ApplicationWindow):
             GLib.source_remove(self._close_source)
             self._close_source = 0
 
+    def _all_actions(self, result: SearchResult) -> list[Action]:
+        actions = list(result.actions)
+        if self.engine.can_favorite(result):
+            label = "Remover dos favoritos" if self.engine.is_favorite(result) else "Adicionar aos favoritos"
+            actions.append(Action(FAVORITE_ACTION, label, shortcut="Ctrl D"))
+        if result.category == RECENT_TITLE:
+            actions.append(Action(FORGET_ACTION, "Remover dos recentes", shortcut="Ctrl Del"))
+        return actions
+
     def _show_actions_page(self) -> None:
         result = self._selected_result()
-        if result is None or len(result.actions) < 2:
+        if result is None:
             return
+        actions = self._all_actions(result)
+        if len(actions) < 2:
+            return
+        self._clear_status()
         self.actions_list.remove_all()
-        for action in result.actions:
-            shortcut = None
+        for action in actions:
+            shortcut = action.shortcut
             if action is result.primary_action:
                 shortcut = "↵"
             elif action is self._secondary_action(result):
@@ -381,7 +427,6 @@ class LauncherWindow(Adw.ApplicationWindow):
         if self.stack.get_visible_child_name() == "actions":
             self.stack.set_visible_child_name("results" if self._rows(self.results_list) else "empty")
             self._update_footer()
-
 
     def _entry_has_selection(self) -> bool:
         bounds = self.entry.get_selection_bounds()
@@ -431,6 +476,19 @@ class LauncherWindow(Adw.ApplicationWindow):
                     self._activate(result, secondary)
                 return True
             self._activate_selected()
+            return True
+        if ctrl and keyval in (Gdk.KEY_d, Gdk.KEY_D) and not in_actions:
+            result = self._selected_result()
+            if result is not None:
+                self._toggle_favorite(result)
+            return True
+        if ctrl and keyval in (Gdk.KEY_Delete, Gdk.KEY_KP_Delete) and not in_actions:
+            result = self._selected_result()
+            if result is not None and result.category == RECENT_TITLE:
+                self._forget(result)
+            return True
+        if ctrl and keyval == Gdk.KEY_comma:
+            self.get_application().show_preferences()
             return True
         if ctrl and keyval == Gdk.KEY_c and not self._entry_has_selection():
             result = self._selected_result()
