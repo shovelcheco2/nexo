@@ -156,6 +156,13 @@ aparece. O conteúdo vem do índice do GNOME, então só entram as pastas que el
 indexa (por padrão, as da sua pasta pessoal). Dá para desligar nas
 preferências.
 
+### Enviar para o celular
+
+Com o [Duplex](https://github.com/shovelcheco2/duplex) instalado e um celular
+pareado, os arquivos ganham a ação **Enviar para o celular** no menu de ações
+(`Tab`). O arquivo só é transferido depois que você aceita no celular. Sem o
+Duplex, a ação não aparece.
+
 ### Conversões
 
 Escreva um valor com unidade, e opcionalmente `em` ou `para` e a unidade de

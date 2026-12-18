@@ -152,6 +152,13 @@ With NotePlain 0.2.0 or newer installed, notes open in it. Without it, or with
 **Integrações → NotePlain** turned off in the preferences, they open in the
 default text editor.
 
+### Send to phone
+
+With [Duplex](https://github.com/shovelcheco2/duplex) installed and a phone
+paired, files get a **Enviar para o celular** (send to phone) action in the
+actions menu (`Tab`). The file is only transferred after you accept it on the
+phone. Without Duplex, the action does not show up.
+
 ### Documents
 
 With four or more letters, Nexo also searches the text inside PDFs, documents,

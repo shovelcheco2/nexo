@@ -10,6 +10,7 @@ from gi.repository import Gio, GLib
 from nexo.core.query import Query
 from nexo.core.ranking import match
 from nexo.core.result import Action, SearchResult
+from nexo.providers.duplex import Duplex
 from nexo.providers.notes import CATEGORY as NOTES_CATEGORY, NotePlain, is_note
 
 log = logging.getLogger(__name__)
@@ -100,9 +101,16 @@ def score_candidates(query: Query, rows, now: float) -> list[tuple[float, str, s
 
 
 def build_result(uri: str, info: Gio.FileInfo, score: float,
-                 positions: tuple[int, ...] = ()) -> SearchResult:
+                 positions: tuple[int, ...] = (), send: bool = False) -> SearchResult:
     is_dir = info.get_file_type() == Gio.FileType.DIRECTORY
     path = Gio.File.new_for_uri(uri).get_path()
+    actions = [
+        Action("open", "Abrir"),
+        Action("reveal", "Mostrar na pasta", shortcut="Ctrl+↵"),
+        Action("copy-path", "Copiar caminho", copy_text=path),
+    ]
+    if send and not is_dir:
+        actions.append(Action("send", "Enviar para o celular"))
     icon = info.get_icon()
     return SearchResult(
         id=f"file:{uri}",
@@ -112,11 +120,7 @@ def build_result(uri: str, info: Gio.FileInfo, score: float,
         subtitle=display_dir(path),
         icon=icon.to_string() if icon else None,
         score=score,
-        actions=(
-            Action("open", "Abrir"),
-            Action("reveal", "Mostrar na pasta", shortcut="Ctrl+↵"),
-            Action("copy-path", "Copiar caminho", copy_text=path),
-        ),
+        actions=tuple(actions),
         payload=FilePayload(uri),
         highlight=positions,
     )
@@ -126,8 +130,9 @@ class FilesProvider:
     id = ID
     slow = True
 
-    def __init__(self, noteplain: NotePlain | None = None) -> None:
+    def __init__(self, noteplain: NotePlain | None = None, duplex: Duplex | None = None) -> None:
         self._noteplain = noteplain
+        self._duplex = duplex
         self._program = GLib.find_program_in_path("tinysparql")
         if not self._program:
             log.warning("tinysparql ausente: busca de arquivos desativada")
@@ -143,8 +148,9 @@ class FilesProvider:
         output = await self._run_query(expression)
         scored = score_candidates(query, parse_output(output), time.time())[:LIMIT]
         infos = await asyncio.gather(*(self._query_info(uri) for _, uri, _, _ in scored))
+        send = await self._can_send()
         return [
-            build_result(uri, info, score, positions if info.get_display_name() == name else ())
+            build_result(uri, info, score, positions if info.get_display_name() == name else (), send)
             for (score, uri, name, positions), info in zip(scored, infos)
             if info is not None
         ]
@@ -152,7 +158,10 @@ class FilesProvider:
     async def resolve(self, result_id: str) -> SearchResult | None:
         uri = result_id.removeprefix("file:")
         info = await self._query_info(uri)
-        return build_result(uri, info, 0.0) if info else None
+        return build_result(uri, info, 0.0, send=await self._can_send()) if info else None
+
+    async def _can_send(self) -> bool:
+        return self._duplex is not None and await self._duplex.present()
 
     async def _run_query(self, expression: str, sparql: str = SPARQL) -> str:
         proc = Gio.Subprocess.new(
@@ -188,6 +197,8 @@ class FilesProvider:
             await Gio.AppInfo.launch_default_for_uri_async(payload.uri, context)
         elif action.id == "reveal":
             await show_in_file_manager(payload.uri, context)
+        elif action.id == "send" and self._duplex:
+            await self._duplex.send_files([payload.uri])
         else:
             raise ValueError(f"ação desconhecida: {action.id}")
 

@@ -70,8 +70,9 @@ class DocumentsProvider(FilesProvider):
         output = await self._run_query(expression, SPARQL)
         scored = score_rows(query, parse_output(output), time.time())[:LIMIT]
         infos = await asyncio.gather(*(self._query_info(uri) for _, uri, _ in scored))
+        send = await self._can_send()
         return [
-            dataclasses.replace(build_result(uri, info, score), provider=ID,
+            dataclasses.replace(build_result(uri, info, score, send=send), provider=ID,
                                 category=NOTES_CATEGORY if is_note(Gio.File.new_for_uri(uri).get_path()) else CATEGORY,
                                 subtitle=snippet or info.get_display_name(), kind="excerpt")
             for (score, uri, snippet), info in zip(scored, infos)
