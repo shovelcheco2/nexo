@@ -10,6 +10,7 @@ from gi.repository import Gio, GLib
 from nexo.core.query import Query
 from nexo.core.ranking import match
 from nexo.core.result import Action, SearchResult
+from nexo.providers.notes import CATEGORY as NOTES_CATEGORY, is_note
 
 log = logging.getLogger(__name__)
 
@@ -106,8 +107,8 @@ def build_result(uri: str, info: Gio.FileInfo, score: float,
     return SearchResult(
         id=f"file:{uri}",
         provider=ID,
-        category=CATEGORY_FOLDERS if is_dir else CATEGORY_FILES,
-        title=info.get_display_name(),
+        category=CATEGORY_FOLDERS if is_dir else NOTES_CATEGORY if is_note(path) else CATEGORY_FILES,
+        title=info.get_display_name()[:-4] if is_note(path) else info.get_display_name(),
         subtitle=display_dir(path),
         icon=icon.to_string() if icon else None,
         score=score,

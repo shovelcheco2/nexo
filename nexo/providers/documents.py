@@ -7,6 +7,7 @@ from gi.repository import Gio
 from nexo.core.query import Query
 from nexo.core.result import SearchResult
 from nexo.providers.files import FilesProvider, build_result, fts_expression, is_noisy, recency_bonus
+from nexo.providers.notes import CATEGORY as NOTES_CATEGORY, is_note
 
 ID = "documents"
 CATEGORY = "Documentos"
@@ -70,7 +71,8 @@ class DocumentsProvider(FilesProvider):
         scored = score_rows(query, parse_output(output), time.time())[:LIMIT]
         infos = await asyncio.gather(*(self._query_info(uri) for _, uri, _ in scored))
         return [
-            dataclasses.replace(build_result(uri, info, score), provider=ID, category=CATEGORY,
+            dataclasses.replace(build_result(uri, info, score), provider=ID,
+                                category=NOTES_CATEGORY if is_note(Gio.File.new_for_uri(uri).get_path()) else CATEGORY,
                                 subtitle=snippet or info.get_display_name(), kind="excerpt")
             for (score, uri, snippet), info in zip(scored, infos)
             if info is not None

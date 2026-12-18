@@ -13,7 +13,8 @@ log = logging.getLogger(__name__)
 WINDOW_WIDTH = 580
 MAX_LIST_HEIGHT = 330
 CLOSE_AFTER_COPY_MS = 450
-SCOPE_LABELS = {"files": "Arquivos", "apps": "Aplicativos", "web": "Web", "calc": "Calculadora"}
+SCOPE_LABELS = {"files": "Arquivos", "apps": "Aplicativos", "web": "Web", "calc": "Calculadora",
+                "notes": "Nova nota"}
 
 
 FAVORITE_ACTION = "nexo:favorite"

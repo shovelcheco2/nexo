@@ -7,8 +7,9 @@ SCOPE_PREFIXES = {
     "app": "apps",
     "web": "web",
     "calc": "calc",
+    "nota": "notes", "note": "notes",
 }
-SCOPE_CANONICAL = {"files": "file", "apps": "app", "web": "web", "calc": "calc"}
+SCOPE_CANONICAL = {"files": "file", "apps": "app", "web": "web", "calc": "calc", "notes": "nota"}
 
 
 @dataclass(frozen=True)

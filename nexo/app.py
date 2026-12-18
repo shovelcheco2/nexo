@@ -20,6 +20,7 @@ from nexo.providers.commands import Command, CommandsProvider  # noqa: E402
 from nexo.providers.documents import DocumentsProvider  # noqa: E402
 from nexo.providers.files import FilesProvider  # noqa: E402
 from nexo.providers.links import LinksProvider  # noqa: E402
+from nexo.providers.notes import NotesProvider  # noqa: E402
 from nexo.providers.shell_search import ShellSearchProvider  # noqa: E402
 from nexo.ui.preferences import PreferencesWindow  # noqa: E402
 from nexo.ui.window import LauncherWindow  # noqa: E402
@@ -41,7 +42,7 @@ class LauncherApp(Adw.Application):
                     "preferences-system-symbolic", self.show_preferences),
         ])
         self.providers = [self.apps, CalculatorProvider(), LinksProvider(self.settings),
-                          FilesProvider(), DocumentsProvider(), ShellSearchProvider(), commands]
+                          FilesProvider(), DocumentsProvider(), ShellSearchProvider(), NotesProvider(), commands]
         self.add_main_option("toggle", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
                              "Mostra ou oculta a janela", None)
         self.add_main_option("preferencias", 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,

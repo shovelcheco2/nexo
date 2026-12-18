@@ -8,6 +8,7 @@ from nexo.ui.shortcut_dialog import ShortcutDialog, accel_label
 
 SOURCES = (
     ("files", "Arquivos e pastas", "Pelo nome, no índice de arquivos do GNOME"),
+    ("notes", "Notas", "Criar notas do NotePlain com nota:"),
     ("documents", "Conteúdo dos documentos", "Texto dentro de PDFs, textos e planilhas, a partir de 4 letras"),
     ("shell", "Configurações e outros apps", "Configurações, Caracteres, Relógios e outras buscas do sistema"),
     ("calc", "Calculadora e conversões", None),

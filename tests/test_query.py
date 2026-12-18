@@ -20,7 +20,7 @@ def test_scope_prefixes():
 
 def test_colon_in_normal_text_is_not_a_scope():
     assert parse("https://example.com").scope is None
-    assert parse("nota: ideia").scope is None
+    assert parse("obs: ideia").scope is None
     assert parse("10:30").scope is None
 
 
