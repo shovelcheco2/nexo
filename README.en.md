@@ -143,8 +143,8 @@ Date math uses Portuguese words and the day/month format.
 ### Notes
 
 `nota: text` creates a `text.txt` file in `~/Notes`, the
-[NotePlain](https://github.com/shovelcheco2/noteplain) folder. `Enter` just
-saves; `Ctrl+Enter` saves and opens the note. If a note with the same name
+[NotePlain](https://github.com/shovelcheco2/noteplain) folder. `Enter` saves
+and opens the note. If a note with the same name
 exists, the new one becomes `text (2).txt`, as in NotePlain. Notes in that
 folder show up in search in their own section.
 

@@ -80,16 +80,13 @@ class NotesProvider:
             title=f"Criar nota “{note_stem(query.text)}”", subtitle="~/Notes",
             icon="noteplain" if in_noteplain else "document-new-symbolic",
             score=1.0, payload=query.text,
-            actions=(Action("create", "Criar nota"),
-                     Action("create-open", open_label, shortcut="Ctrl+↵")),
+            actions=(Action("create-open", open_label),),
         )]
 
     async def activate(self, result: SearchResult, action: Action, context: object) -> None:
-        if action.id not in ("create", "create-open"):
+        if action.id != "create-open":
             raise ValueError(f"ação desconhecida: {action.id}")
         path = create_note(notes_dir(), result.payload)
-        if action.id != "create-open":
-            return
         if self._noteplain.handles(path):
             self._noteplain.open(path, context)
         else:
