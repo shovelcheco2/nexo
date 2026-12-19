@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from pathlib import Path
 
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
@@ -7,11 +8,17 @@ from nexo.core.engine import RECENT_TITLE, Engine
 from nexo.core.query import parse, with_scope
 from nexo.core.result import TOP_HIT_TITLE, Action, SearchResult, group
 from nexo.ui.rows import ActionRow, ResultRow, section_header
+from nexo.ui.scale import monitor_factor, scaled_css
 
 log = logging.getLogger(__name__)
 
 WINDOW_WIDTH = 580
 MAX_LIST_HEIGHT = 330
+SEARCH_ICON_SIZE = 17
+RECENTER_TIMEOUT_MS = 1000
+# Esconder e mostrar no mesmo ciclo derruba a conexão com o Wayland (erro de protocolo 71).
+RECENTER_DELAY_MS = 50
+STYLE = Path(__file__).with_name("style.css")
 CLOSE_AFTER_COPY_MS = 450
 SCOPE_LABELS = {"files": "Arquivos", "apps": "Aplicativos", "web": "Web", "calc": "Calculadora",
                 "notes": "Nova nota"}
@@ -28,6 +35,12 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.add_css_class("launcher")
         # Adw.ApplicationWindow tem mínimo de 360×200; recolhida, a janela é só a barra.
         self.set_size_request(WINDOW_WIDTH, -1)
+        self._factor = None
+        self._style = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), self._style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        # No Wayland a janela só sabe em que monitor está depois de aparecer, pelo enter-monitor.
+        self.connect("realize", lambda *_: self.get_surface().connect("enter-monitor", self._on_enter_monitor))
         self.engine: Engine = engine_factory(self._on_results)
         self._results: list[SearchResult] = []
         self._final = True
@@ -35,6 +48,8 @@ class LauncherWindow(Adw.ApplicationWindow):
         self._close_source = 0
         self._was_active = False
         self._busy_activating = False
+        self._recenter_pending = False
+        self._recentering = False
         self._scope: str | None = None
         self._shown_generation = -1
         self._user_moved = False
@@ -46,7 +61,8 @@ class LauncherWindow(Adw.ApplicationWindow):
         search_row = Gtk.Box(spacing=10)
         search_row.add_css_class("search-row")
         icon = Gtk.Image.new_from_icon_name("system-search-symbolic")
-        icon.set_pixel_size(17)
+        icon.set_pixel_size(SEARCH_ICON_SIZE)
+        self.search_icon = icon
         icon.add_css_class("search-icon")
         search_row.append(icon)
         self.scope_chip = Gtk.Label(visible=False, valign=Gtk.Align.CENTER)
@@ -112,7 +128,7 @@ class LauncherWindow(Adw.ApplicationWindow):
         keys.connect("key-pressed", self._on_key_pressed)
         self.add_controller(keys)
         self.connect("notify::is-active", self._on_active_changed)
-
+        self._apply_scale(1.0)
 
     def show_launcher(self) -> None:
         self._cancel_pending_close()
@@ -121,6 +137,51 @@ class LauncherWindow(Adw.ApplicationWindow):
         self.present()
         self.entry.grab_focus()
         self.entry.select_region(0, -1)
+
+    def _on_enter_monitor(self, _surface, monitor) -> None:
+        factor = monitor_factor(monitor, list(self.get_display().get_monitors()))
+        log.debug("monitor %s, escala %s", monitor.get_connector(), factor)
+        if factor == self._factor:
+            return
+        self._apply_scale(factor)
+        if self.get_visible():
+            self._recenter_pending = True
+            if self.is_active():
+                GLib.idle_add(self._recenter)
+
+    def _recenter(self) -> bool:
+        # O GNOME centraliza a janela só ao mostrá-la; mostrar de novo centraliza já no tamanho novo.
+        self._recenter_pending = False
+        if not self.get_visible():
+            return GLib.SOURCE_REMOVE
+        self._recentering = True
+        GLib.timeout_add(RECENTER_TIMEOUT_MS, self._end_recentering)
+        self.set_visible(False)
+        GLib.timeout_add(RECENTER_DELAY_MS, self._show_again)
+        return GLib.SOURCE_REMOVE
+
+    def _show_again(self) -> bool:
+        self.present()
+        self.entry.grab_focus()
+        return GLib.SOURCE_REMOVE
+
+    def _end_recentering(self) -> bool:
+        self._recentering = False
+        return GLib.SOURCE_REMOVE
+
+    def _apply_scale(self, factor: float) -> None:
+        if factor == self._factor:
+            return
+        self._factor = factor
+        self._style.load_from_string(scaled_css(STYLE.read_text(), factor))
+        width = round(WINDOW_WIDTH * factor)
+        self.set_size_request(width, -1)
+        self.set_default_size(width, -1)
+        self.scroller.set_max_content_height(round(MAX_LIST_HEIGHT * factor))
+        self.search_icon.set_pixel_size(round(SEARCH_ICON_SIZE * factor))
+        ResultRow.factor = factor
+        if self._results:
+            self._rebuild(None)
 
     def set_translucent(self, translucent: bool) -> None:
         if translucent:
@@ -138,8 +199,12 @@ class LauncherWindow(Adw.ApplicationWindow):
 
     def _on_active_changed(self, *_args) -> None:
         active = self.is_active()
-        if self._was_active and not active and self.get_visible() and not self._busy_activating:
+        if self._recentering:
+            self._recentering = not active
+        elif self._was_active and not active and self.get_visible() and not self._busy_activating:
             self.hide_launcher()
+        if active and self._recenter_pending:
+            GLib.idle_add(self._recenter)
         self._was_active = active
 
 

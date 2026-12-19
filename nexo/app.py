@@ -1,6 +1,5 @@
 import asyncio
 import logging
-import os
 import warnings
 
 import gi
@@ -8,7 +7,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.events import GLibEventLoopPolicy  # noqa: E402
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, GLib  # noqa: E402
 
 from nexo import APP_ID, APP_NAME, __version__  # noqa: E402
 from nexo.core.engine import Engine  # noqa: E402
@@ -27,7 +26,6 @@ from nexo.ui.preferences import PreferencesWindow  # noqa: E402
 from nexo.ui.window import LauncherWindow  # noqa: E402
 
 log = logging.getLogger(__name__)
-STYLE_PATH = os.path.join(os.path.dirname(__file__), "ui", "style.css")
 
 
 class LauncherApp(Adw.Application):
@@ -72,11 +70,6 @@ class LauncherApp(Adw.Application):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", callback)
             self.add_action(action)
-
-        css = Gtk.CssProvider()
-        css.load_from_path(STYLE_PATH)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
         self.apps.preload()
         self.window = LauncherWindow(

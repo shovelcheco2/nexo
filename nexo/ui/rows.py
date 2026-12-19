@@ -41,6 +41,8 @@ def icon_from_string(icon: str | None) -> Gio.Icon:
 
 
 class ResultRow(Gtk.ListBoxRow):
+    factor = 1.0
+
     def __init__(self, result: SearchResult, section: str, top_hit: bool) -> None:
         super().__init__()
         self.result = result
@@ -58,7 +60,7 @@ class ResultRow(Gtk.ListBoxRow):
                 box.add_css_class("long")
 
         image = Gtk.Image.new_from_gicon(icon_from_string(result.icon))
-        image.set_pixel_size(TOP_HIT_ICON_SIZE if top_hit else ICON_SIZE)
+        image.set_pixel_size(round((TOP_HIT_ICON_SIZE if top_hit else ICON_SIZE) * self.factor))
         box.append(image)
 
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
