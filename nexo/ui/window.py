@@ -17,6 +17,8 @@ MAX_LIST_HEIGHT = 330
 SEARCH_ICON_SIZE = 17
 RECENTER_TIMEOUT_MS = 1000
 PRESENT_WAIT_MS = 200
+REVEAL_FALLBACK_MS = 1000
+HIDDEN_OPACITY = 1 / 255
 # Esconder e mostrar no mesmo ciclo derruba a conexão com o Wayland (erro de protocolo 71).
 RECENTER_DELAY_MS = 50
 STYLE = Path(__file__).with_name("style.css")
@@ -51,6 +53,7 @@ class LauncherWindow(Adw.ApplicationWindow):
         self._busy_activating = False
         self._recentering = False
         self._present_source = 0
+        self._reveal_source = 0
         self._scope: str | None = None
         self._shown_generation = -1
         self._user_moved = False
@@ -146,19 +149,36 @@ class LauncherWindow(Adw.ApplicationWindow):
         if self._present_source:
             GLib.source_remove(self._present_source)
             self._present_source = 0
+        if not self.get_visible():
+            # Quase transparente até saber o monitor: se for preciso reabrir no tamanho dele, ninguém vê a
+            # troca. Com opacidade 0 o GTK não desenha, e sem desenho o GNOME não diz em que monitor ela está.
+            self.set_opacity(HIDDEN_OPACITY)
+            self._reveal_source = GLib.timeout_add(REVEAL_FALLBACK_MS, self._reveal)
         self.present()
         self.entry.grab_focus()
         self.entry.select_region(0, -1)
+        return GLib.SOURCE_REMOVE
+
+    def _reveal(self) -> bool:
+        if self._reveal_source:
+            GLib.source_remove(self._reveal_source)
+            self._reveal_source = 0
+        log.debug("revelada")
+        self.set_opacity(1)
         return GLib.SOURCE_REMOVE
 
     def _on_enter_monitor(self, _surface, monitor) -> None:
         factor = monitor_factor(monitor, list(self.get_display().get_monitors()))
         log.debug("monitor %s, escala %s", monitor.get_connector(), factor)
         if factor == self._factor:
+            if not self._recentering:
+                self._reveal()
             return
         self._apply_scale(factor)
         if self.get_visible():
             GLib.idle_add(self._recenter)
+        else:
+            self._reveal()
 
     def _recenter(self) -> bool:
         # O GNOME centraliza a janela só ao mostrá-la; mostrar de novo centraliza já no tamanho novo.
@@ -168,8 +188,10 @@ class LauncherWindow(Adw.ApplicationWindow):
         return GLib.SOURCE_REMOVE
 
     def _show_again(self) -> bool:
+        log.debug("reaberta no tamanho novo")
         self.present()
         self.entry.grab_focus()
+        self._reveal()
         GLib.timeout_add(RECENTER_TIMEOUT_MS, self._end_recentering)
         return GLib.SOURCE_REMOVE
 
