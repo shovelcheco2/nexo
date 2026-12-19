@@ -3,10 +3,11 @@ import time
 
 from gi.repository import Gio, GLib
 
-NAME = "io.github.shovelcheco2.Duplex"
-PATH = "/io/github/shovelcheco2/Duplex"
-INTERFACE = "io.github.shovelcheco2.Duplex1"
+NAME = "io.github.shovelcheco2.Duplex.Service"
+PATH = "/io/github/shovelcheco2/Duplex/Share"
+INTERFACE = "io.github.shovelcheco2.Duplex.Share1"
 VERSION = 1
+OUTDATED = "esta versão do Duplex não recebe arquivos do Nexo"
 TIMEOUT_MS = 5000
 RECHECK_S = 30
 ERRORS = {
@@ -24,6 +25,10 @@ def error_message(error: GLib.Error) -> str:
         return known
     if remote in ("org.freedesktop.DBus.Error.ServiceUnknown", "org.freedesktop.DBus.Error.NoReply"):
         return "o Duplex não respondeu"
+    # O serviço existe desde o Duplex 0.1, mas o objeto do contrato só nas versões que o implementam.
+    if remote in ("org.freedesktop.DBus.Error.UnknownObject", "org.freedesktop.DBus.Error.UnknownInterface",
+                  "org.freedesktop.DBus.Error.UnknownMethod"):
+        return OUTDATED
     return error.message
 
 
@@ -55,7 +60,7 @@ class Duplex:
                 GLib.Variant("(s)", (INTERFACE,)), GLib.VariantType("(a{sv})"),
                 Gio.DBusCallFlags.NONE, TIMEOUT_MS)).unpack()[0]
             if props.get("Version") != VERSION or "send-files" not in props.get("Capabilities", ()):
-                raise RuntimeError("esta versão do Duplex não recebe arquivos do Nexo")
+                raise RuntimeError(OUTDATED)
             reply = await bus.call(
                 NAME, PATH, INTERFACE, "SendFiles",
                 GLib.Variant("(assa{sv})", (uris, "", {})), GLib.VariantType("(as)"),

@@ -48,10 +48,21 @@ class FakeDuplex:
         return GLib.Variant("as", self.capabilities)
 
 
+BUS_CONFIG = """<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default"><allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/></policy>
+</busconfig>"""
+
+
 @pytest.fixture
-def bus():
+def bus(tmp_path):
+    # Sem <servicedir>: com a configuração de sessão padrão, o Duplex instalado seria ativado no teste.
+    config = tmp_path / "bus.conf"
+    config.write_text(BUS_CONFIG)
     daemon = Gio.Subprocess.new(
-        ["dbus-daemon", "--session", "--nofork", "--print-address"],
+        ["dbus-daemon", f"--config-file={config}", "--nofork", "--print-address"],
         Gio.SubprocessFlags.STDOUT_PIPE)
     address = Gio.DataInputStream.new(daemon.get_stdout_pipe()).read_line_utf8(None)[0]
     connection = Gio.DBusConnection.new_for_address_sync(
@@ -155,6 +166,17 @@ def test_incompatible_duplex_is_refused(bus, version, capabilities):
             await Duplex(bus).send_files(["file:///x"])
         finally:
             assert fake.calls == []
+    with pytest.raises(RuntimeError, match="não recebe arquivos"):
+        run(scenario())
+
+
+def test_duplex_without_contract_is_refused(bus):
+    async def scenario():
+        bus.register_object_with_closures2("/io/github/shovelcheco2/Duplex/Service",
+                                           Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], None, None, None)
+        Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, None, None)
+        await settle()
+        await Duplex(bus).send_files(["file:///x"])
     with pytest.raises(RuntimeError, match="não recebe arquivos"):
         run(scenario())
 
