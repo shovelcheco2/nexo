@@ -16,6 +16,7 @@ WINDOW_WIDTH = 580
 MAX_LIST_HEIGHT = 330
 SEARCH_ICON_SIZE = 17
 RECENTER_TIMEOUT_MS = 1000
+PRESENT_WAIT_MS = 200
 # Esconder e mostrar no mesmo ciclo derruba a conexão com o Wayland (erro de protocolo 71).
 RECENTER_DELAY_MS = 50
 STYLE = Path(__file__).with_name("style.css")
@@ -48,8 +49,8 @@ class LauncherWindow(Adw.ApplicationWindow):
         self._close_source = 0
         self._was_active = False
         self._busy_activating = False
-        self._recenter_pending = False
         self._recentering = False
+        self._present_source = 0
         self._scope: str | None = None
         self._shown_generation = -1
         self._user_moved = False
@@ -134,9 +135,21 @@ class LauncherWindow(Adw.ApplicationWindow):
         self._cancel_pending_close()
         if not self.entry.get_text() and self._scope is None:
             self._refresh()
+            if not self.get_visible() and not self._present_source:
+                # O GNOME centraliza a janela pelo tamanho que ela tem ao aparecer; esperar a lista inicial
+                # evita que ela apareça só com a barra e cresça para baixo, fora do centro.
+                self._present_source = GLib.timeout_add(PRESENT_WAIT_MS, self._present_now)
+                return
+        self._present_now()
+
+    def _present_now(self) -> bool:
+        if self._present_source:
+            GLib.source_remove(self._present_source)
+            self._present_source = 0
         self.present()
         self.entry.grab_focus()
         self.entry.select_region(0, -1)
+        return GLib.SOURCE_REMOVE
 
     def _on_enter_monitor(self, _surface, monitor) -> None:
         factor = monitor_factor(monitor, list(self.get_display().get_monitors()))
@@ -145,17 +158,11 @@ class LauncherWindow(Adw.ApplicationWindow):
             return
         self._apply_scale(factor)
         if self.get_visible():
-            self._recenter_pending = True
-            if self.is_active():
-                GLib.idle_add(self._recenter)
+            GLib.idle_add(self._recenter)
 
     def _recenter(self) -> bool:
         # O GNOME centraliza a janela só ao mostrá-la; mostrar de novo centraliza já no tamanho novo.
-        self._recenter_pending = False
-        if not self.get_visible():
-            return GLib.SOURCE_REMOVE
         self._recentering = True
-        GLib.timeout_add(RECENTER_TIMEOUT_MS, self._end_recentering)
         self.set_visible(False)
         GLib.timeout_add(RECENTER_DELAY_MS, self._show_again)
         return GLib.SOURCE_REMOVE
@@ -163,6 +170,7 @@ class LauncherWindow(Adw.ApplicationWindow):
     def _show_again(self) -> bool:
         self.present()
         self.entry.grab_focus()
+        GLib.timeout_add(RECENTER_TIMEOUT_MS, self._end_recentering)
         return GLib.SOURCE_REMOVE
 
     def _end_recentering(self) -> bool:
@@ -203,8 +211,6 @@ class LauncherWindow(Adw.ApplicationWindow):
             self._recentering = not active
         elif self._was_active and not active and self.get_visible() and not self._busy_activating:
             self.hide_launcher()
-        if active and self._recenter_pending:
-            GLib.idle_add(self._recenter)
         self._was_active = active
 
 
@@ -247,6 +253,8 @@ class LauncherWindow(Adw.ApplicationWindow):
             self._user_moved = False
         self._shown_generation = generation
         self._rebuild(previous.id if previous and self._user_moved else None)
+        if final and self._present_source:
+            self._present_now()
 
     def _rebuild(self, keep_id: str | None) -> None:
         self.results_list.remove_all()
