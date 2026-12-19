@@ -21,6 +21,7 @@ math without leaving the keyboard.
 - Quick notes: `nota: buy bread` creates a `.txt` in `~/Notes`, compatible with [NotePlain](https://github.com/shovelcheco2/noteplain)
 - Learns from use: what you open most moves up, and an empty search shows favorites and recents
 - Links (`github.com`) and web search
+- Files to your phone through [Duplex](https://github.com/shovelcheco2/duplex), from the actions menu (`Tab`)
 - Opens in about 20 ms, because it stays ready in the background
 - Follows the system light/dark theme and accent color
 - Runs locally: nothing you type leaves your computer unless you choose to search the web
@@ -154,10 +155,11 @@ default text editor.
 
 ### Send to phone
 
-With [Duplex](https://github.com/shovelcheco2/duplex) installed and a phone
-paired, files get a **Enviar para o celular** (send to phone) action in the
-actions menu (`Tab`). The file is only transferred after you accept it on the
-phone. Without Duplex, the action does not show up.
+With [Duplex](https://github.com/shovelcheco2/duplex) 0.5.0 or newer installed
+and a phone paired, files get a **Enviar para o celular** (send to phone)
+action in the actions menu (`Tab`). The phone asks you to accept it, like any
+Duplex transfer, unless auto-accept is on. Without Duplex, the action does not
+show up.
 
 ### Documents
 

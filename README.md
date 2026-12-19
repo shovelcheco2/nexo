@@ -21,6 +21,7 @@ fazer contas sem tirar as mãos do teclado.
 - Notas rápidas: `nota: comprar pão` cria um `.txt` em `~/Notes`, compatível com o [NotePlain](https://github.com/shovelcheco2/noteplain)
 - Aprende com o uso: o que você abre mais sobe na lista, e a busca vazia mostra favoritos e recentes
 - Links (`github.com`) e pesquisa na web
+- Arquivo para o celular pelo [Duplex](https://github.com/shovelcheco2/duplex), no menu de ações (`Tab`)
 - Abre em cerca de 20 ms, porque fica pronto em segundo plano
 - Tema claro e escuro e cor de destaque do sistema
 - Funciona só no computador: nada do que você digita sai dele, a não ser que escolha pesquisar na web
@@ -158,10 +159,11 @@ preferências.
 
 ### Enviar para o celular
 
-Com o [Duplex](https://github.com/shovelcheco2/duplex) instalado e um celular
-pareado, os arquivos ganham a ação **Enviar para o celular** no menu de ações
-(`Tab`). O arquivo só é transferido depois que você aceita no celular. Sem o
-Duplex, a ação não aparece.
+Com o [Duplex](https://github.com/shovelcheco2/duplex) 0.5.0 ou mais novo
+instalado e um celular pareado, os arquivos ganham a ação **Enviar para o
+celular** no menu de ações (`Tab`). O celular pede para aceitar, como em
+qualquer envio do Duplex, a não ser que o aceite automático esteja ligado. Sem
+o Duplex, a ação não aparece.
 
 ### Conversões
 
