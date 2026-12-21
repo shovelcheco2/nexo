@@ -13,6 +13,7 @@ class Settings:
         self.disabled_sources: set[str] = set()
         self.noteplain = True
         self.translucent = False
+        self.keep_query = True
         self._load()
 
     def _load(self) -> None:
@@ -41,6 +42,10 @@ class Settings:
             self.translucent = keyfile.get_boolean(GROUP, "translucido")
         except GLib.Error:
             pass
+        try:
+            self.keep_query = keyfile.get_boolean(GROUP, "manter-busca")
+        except GLib.Error:
+            pass
 
     def save(self) -> None:
         keyfile = GLib.KeyFile()
@@ -49,6 +54,7 @@ class Settings:
         keyfile.set_string_list(GROUP, "fontes-desativadas", sorted(self.disabled_sources))
         keyfile.set_boolean(GROUP, "noteplain", self.noteplain)
         keyfile.set_boolean(GROUP, "translucido", self.translucent)
+        keyfile.set_boolean(GROUP, "manter-busca", self.keep_query)
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         keyfile.save_to_file(self.path)
 

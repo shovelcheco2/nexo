@@ -59,6 +59,10 @@ class PreferencesWindow(Adw.ApplicationWindow):
         learn_row = Adw.SwitchRow(title="Aprender com o uso", active=settings.learn)
         learn_row.connect("notify::active", self._on_learn_changed)
         learning.add(learn_row)
+        keep_row = Adw.SwitchRow(title="Manter a última busca", active=settings.keep_query,
+                                 subtitle="Ao reabrir, o texto digitado continua no campo")
+        keep_row.connect("notify::active", self._on_keep_query_changed)
+        learning.add(keep_row)
         clear_row = Adw.ActionRow(title="Limpar histórico",
                                   subtitle="Os favoritos são mantidos")
         self._clear_button = Gtk.Button(label="Limpar", valign=Gtk.Align.CENTER)
@@ -162,6 +166,10 @@ class PreferencesWindow(Adw.ApplicationWindow):
 
     def _on_learn_changed(self, row: Adw.SwitchRow, _pspec) -> None:
         self._settings.learn = row.get_active()
+        self._settings.save()
+
+    def _on_keep_query_changed(self, row: Adw.SwitchRow, _pspec) -> None:
+        self._settings.keep_query = row.get_active()
         self._settings.save()
 
     def _on_engine_changed(self, row: Adw.ComboRow, _pspec) -> None:

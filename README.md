@@ -186,7 +186,8 @@ Abra pela engrenagem que aparece com o campo vazio, pelo ícone do Nexo na
 grade de aplicativos, com `Ctrl+,` ou buscando "preferências". Dá para trocar
 o atalho, escolher o buscador da web (DuckDuckGo, Google, Brave Search,
 Startpage ou Bing), ligar o fundo translúcido, ligar e desligar cada fonte de
-busca e controlar o histórico. As escolhas ficam em
+busca, controlar o histórico e escolher se o texto digitado continua no campo
+quando o Nexo é reaberto. As escolhas ficam em
 `~/.config/nexo/nexo.conf`.
 
 Além de apps, arquivos e contas, o Nexo consulta as buscas que outros apps

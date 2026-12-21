@@ -190,7 +190,8 @@ Open them with the gear that shows up when the field is empty, from the Nexo
 icon in the app grid, with `Ctrl+,` or by searching "preferências". You can
 change the shortcut, pick the web search engine (DuckDuckGo, Google, Brave
 Search, Startpage or Bing), turn on the translucent background, turn each
-search source on or off and manage history. Choices are stored in
+search source on or off, manage history and choose whether the typed text
+stays in the field when Nexo is reopened. Choices are stored in
 `~/.config/nexo/nexo.conf`.
 
 ### Search sources
