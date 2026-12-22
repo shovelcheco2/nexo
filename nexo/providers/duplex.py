@@ -3,6 +3,8 @@ import time
 
 from gi.repository import Gio, GLib
 
+from nexo.core.gio import cancellable
+
 NAME = "io.github.shovelcheco2.Duplex.Service"
 PATH = "/io/github/shovelcheco2/Duplex/Share"
 INTERFACE = "io.github.shovelcheco2.Duplex.Share1"
@@ -71,11 +73,11 @@ class Duplex:
         return reply.unpack()[0]
 
     async def _bus(self) -> Gio.DBusConnection:
-        return self._connection or await Gio.bus_get(Gio.BusType.SESSION)
+        return self._connection or await cancellable(Gio.bus_get(Gio.BusType.SESSION))
 
     @staticmethod
     async def _dbus(bus: Gio.DBusConnection, method: str, args: GLib.Variant | None) -> tuple:
-        reply = await bus.call(
+        reply = await cancellable(bus.call(
             "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", method,
-            args, None, Gio.DBusCallFlags.NONE, TIMEOUT_MS)
+            args, None, Gio.DBusCallFlags.NONE, TIMEOUT_MS))
         return reply.unpack()

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from gi.repository import Gio, GLib
 
+from nexo.core.gio import cancellable
 from nexo.core.query import Query
 from nexo.core.ranking import match
 from nexo.core.result import Action, SearchResult
@@ -112,7 +113,7 @@ class ShellSearchProvider:
         if self._providers is None:
             self._providers = discover()
         if self._bus is None:
-            self._bus = await Gio.bus_get(Gio.BusType.SESSION)
+            self._bus = await cancellable(Gio.bus_get(Gio.BusType.SESSION))
         terms = tuple(query.text.split())
         groups = await asyncio.gather(*(self._search_one(p, terms, query) for p in self._providers))
         return [r for group in groups for r in group]
@@ -163,8 +164,9 @@ class ShellSearchProvider:
         return results
 
     async def _call(self, provider: ShellProviderInfo, method: str, args: GLib.Variant) -> GLib.Variant:
-        return await self._bus.call(provider.bus_name, provider.object_path, IFACE, method, args,
-                                    None, Gio.DBusCallFlags.NONE, CALL_TIMEOUT_MS)
+        return await cancellable(self._bus.call(
+            provider.bus_name, provider.object_path, IFACE, method, args,
+            None, Gio.DBusCallFlags.NONE, CALL_TIMEOUT_MS))
 
     async def activate(self, result: SearchResult, action: Action, context: object) -> None:
         payload: ShellPayload = result.payload

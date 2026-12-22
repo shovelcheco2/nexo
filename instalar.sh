@@ -82,5 +82,20 @@ AUTOSTART
 
 update-desktop-database "$DATA/applications" 2>/dev/null || true
 
-echo "Nexo instalado e iniciado junto com a sessão."
+bus() {
+  gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+    --method "org.freedesktop.DBus.$1" "${@:2}" 2>/dev/null
+}
+
+# A versão antiga leva um instante para sair; enquanto ela tem o nome no D-Bus, a nova não inicia.
+for _ in {1..50}; do
+  [[ "$(bus NameHasOwner "$APP_ID")" == "(true,)" ]] || break
+  sleep 0.1
+done
+
+if bus ReloadConfig >/dev/null && bus StartServiceByName "$APP_ID" 0 >/dev/null; then
+  echo "Nexo instalado e em execução. Ele também inicia junto com a sessão."
+else
+  echo "Nexo instalado. Ele inicia no próximo login."
+fi
 echo "Para escolher o atalho de teclado, abra o Nexo pela grade de aplicativos."

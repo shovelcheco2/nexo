@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 
 from gi.repository import Gio, GLib
 
+from nexo.core.gio import cancellable
 from nexo.core.query import Query
 from nexo.core.ranking import match
 from nexo.core.result import Action, SearchResult
@@ -169,7 +170,7 @@ class FilesProvider:
             Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
         )
         try:
-            _ok, stdout, _stderr = await proc.communicate_utf8_async(None)
+            _ok, stdout, _stderr = await cancellable(proc.communicate_utf8_async(None))
         except asyncio.CancelledError:
             proc.force_exit()
             raise
@@ -180,9 +181,9 @@ class FilesProvider:
 
     async def _query_info(self, uri: str) -> Gio.FileInfo | None:
         try:
-            return await Gio.File.new_for_uri(uri).query_info_async(
+            return await cancellable(Gio.File.new_for_uri(uri).query_info_async(
                 "standard::display-name,standard::icon,standard::type",
-                Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT)
+                Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT))
         except GLib.Error:
             return None
 
